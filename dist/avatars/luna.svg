@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="lunaBg" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7c3aed" />
+      <stop offset="100%" stop-color="#4f46e5" />
+    </linearGradient>
+  </defs>
+  <circle cx="64" cy="64" r="64" fill="url(#lunaBg)" />
+  <path d="M34 56C34 34 48 22 64 22C80 22 94 34 94 56V86C94 92 84 94 64 94C44 94 34 92 34 86V56Z" fill="#312e81" />
+  <path d="M28 118C32 95 47 85 64 85C81 85 96 95 100 118" fill="#6366f1" />
+  <circle cx="64" cy="57" r="24" fill="#fde8d8" />
+  <path d="M40 52C44 37 56 32 68 33C79 34 86 42 88 53C80 45 71 42 62 43C53 44 46 47 40 52Z" fill="#312e81" />
+  <circle cx="55" cy="58" r="3.3" fill="#0f172a" />
+  <circle cx="73" cy="58" r="3.3" fill="#0f172a" />
+  <path d="M57 69C61 73 67 73 71 69" stroke="#be185d" stroke-width="2.6" stroke-linecap="round" />
+</svg>

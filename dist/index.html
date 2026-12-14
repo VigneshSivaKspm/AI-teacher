@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        var cs = localStorage.getItem('color-scheme');
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        if (meta && cs) meta.content = cs;
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (cs === 'dark' || ((!cs || cs === 'light dark') && prefersDark)) {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    </script>
+    <title>LearnMate AI — AI Teacher &amp; Supportive Companion</title>
+    <meta
+      name="description"
+      content="LearnMate AI is an installable mobile-first AI Teacher with interactive animated pointer lessons, voice narration, offline quizzes, and a supportive AI companion."
+    />
+    <meta name="theme-color" content="#4f46e5" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="LearnMate AI" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="/assets/index-DDBlYUrf.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/rolldown-runtime-BLXQ4ufn.js">
+    <link rel="modulepreload" crossorigin href="/assets/motion-vendor-Dxkw9wIT.js">
+    <link rel="modulepreload" crossorigin href="/assets/recharts-vendor-U45G8Yr6.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-yWbiUEDX.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-BNx2aC2k.css">
+  <link rel="manifest" href="/manifest.webmanifest"></head>
+  <body class="antialiased">
+    <div id="root"></div>
+  </body>
+</html>
