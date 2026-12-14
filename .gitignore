@@ -1,0 +1,18 @@
+# Dependencies (installed fresh on each machine / CI)
+node_modules/
+
+# Build output
+dist/
+dev-dist/
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Logs, caches, OS files
+*.log
+.vite/
+.vercel/
+.DS_Store
+Thumbs.db
