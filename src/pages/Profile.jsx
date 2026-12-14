@@ -21,6 +21,14 @@ import {
 } from '../services/storageService';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
+import { Segmented } from '../components/common/Segmented';
+
+const TABS = [
+  { id: 'account', label: 'Account' },
+  { id: 'learning', label: 'Learning' },
+  { id: 'display', label: 'Display' },
+  { id: 'data', label: 'Data' }
+];
 
 const AVATAR_EMOJIS = ['🎓', '🚀', '🧠', '🌟', '🦉', '🔬', '💻', '📚'];
 
@@ -30,6 +38,7 @@ export default function Profile() {
   const [voices, setVoices] = useState(() => voiceService.getVoices());
   const [confirmAction, setConfirmAction] = useState(null); // 'learning' | 'companion' | 'reset'
   const fileInputRef = useRef(null);
+  const [tab, setTab] = useState('account');
 
   useEffect(() => {
     const unsub = voiceService.onVoicesChanged(setVoices);
@@ -113,17 +122,12 @@ export default function Profile() {
   };
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-lg font-bold text-slate-900">Profile &amp; Settings</h1>
-        <div className="mt-1 flex items-center gap-1.5 text-xs text-indigo-700 bg-indigo-500/10 px-3 py-1.5 rounded-xl">
-          <HardDrive className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-          <span>{t(profile.language || 'en', 'localDeviceNotice')}</span>
-        </div>
-      </div>
+    <div className="h-full min-h-0 flex flex-col gap-3">
+      <Segmented label="Settings sections" options={TABS} value={tab} onChange={setTab} />
 
-      {/* User Identity Card */}
-      <section className="rounded-3xl p-4 bg-white border border-slate-200 shadow-sm space-y-4">
+      <div className="flex-1 min-h-0 overflow-y-auto">
+        {tab === 'account' && (
+          <section className="rounded-2xl p-4 bg-white border border-slate-200 space-y-4">
         <div className="flex items-center gap-3.5">
           <div className="w-16 h-16 rounded-3xl bg-indigo-600 text-white flex items-center justify-center text-3xl overflow-hidden shrink-0 shadow-md">
             {profile.avatarImage ? (
@@ -169,7 +173,7 @@ export default function Profile() {
           </label>
         </div>
 
-        <div className="grid grid-cols-1 xs:grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3">
           <div>
             <label htmlFor="prof-edu" className="block text-xs font-semibold mb-1">
               Education Level
@@ -210,6 +214,15 @@ export default function Profile() {
           </div>
         </div>
 
+        <p className="flex items-start gap-1.5 text-[11px] text-indigo-700 bg-indigo-500/10 px-3 py-2 rounded-xl">
+          <HardDrive className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span>{t(profile.language || 'en', 'localDeviceNotice')}</span>
+        </p>
+          </section>
+        )}
+
+        {tab === 'learning' && (
+          <section className="rounded-2xl p-4 bg-white border border-slate-200 space-y-4">
         <div>
           <span className="block text-xs font-semibold mb-1.5">Preferred Subjects</span>
           <div className="flex flex-wrap gap-1.5">
@@ -233,16 +246,50 @@ export default function Profile() {
             })}
           </div>
         </div>
-      </section>
 
-      {/* Appearance & Learning Preferences */}
-      <section className="rounded-3xl p-4 bg-white border border-slate-200 shadow-sm space-y-4">
-        <h2 className="text-sm font-bold text-slate-900">
-          Appearance, Voice &amp; Teaching
-        </h2>
+        {/* Daily Goal & Companion Selection */}
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label htmlFor="prof-goal" className="block text-xs font-semibold mb-1">
+              Daily Learning Goal (Minutes)
+            </label>
+            <input
+              id="prof-goal"
+              type="number"
+              min="5"
+              max="180"
+              step="5"
+              value={settings.dailyGoalMinutes}
+              onChange={(e) => updateSettings({ dailyGoalMinutes: Number(e.target.value) || 20 })}
+              className="w-full px-3 py-2 rounded-xl bg-slate-100 text-xs font-medium"
+            />
+          </div>
 
+          <div>
+            <label htmlFor="prof-comp" className="block text-xs font-semibold mb-1">
+              Active AI Companion
+            </label>
+            <select
+              id="prof-comp"
+              value={settings.companionSettings?.selected || 'luna'}
+              onChange={(e) => {
+                updateProfile({ preferredCompanion: e.target.value });
+                updateSettings({ companionSettings: { selected: e.target.value } });
+              }}
+              className="w-full px-3 py-2 rounded-xl bg-slate-100 text-xs font-medium"
+            >
+              <option value="luna">{settings.companionSettings?.lunaName || 'Luna'} (Female AI)</option>
+              <option value="alex">{settings.companionSettings?.alexName || 'Alex'} (Male AI)</option>
+            </select>
+          </div>
+        </div>
+          </section>
+        )}
+
+        {tab === 'display' && (
+          <section className="rounded-2xl p-4 bg-white border border-slate-200 space-y-4">
         {/* Font Size & Pointer Style */}
-        <div className="grid grid-cols-1 xs:grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3">
           <div>
             <label htmlFor="prof-font" className="block text-xs font-semibold mb-1">
               Text Size
@@ -278,7 +325,7 @@ export default function Profile() {
         </div>
 
         {/* Voice Selection & Speed */}
-        <div className="grid grid-cols-1 xs:grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3">
           <div>
             <label htmlFor="prof-voice" className="block text-xs font-semibold mb-1">
               Teacher Voice
@@ -314,50 +361,12 @@ export default function Profile() {
             />
           </div>
         </div>
+          </section>
+        )}
 
-        {/* Daily Goal & Companion Selection */}
-        <div className="grid grid-cols-1 xs:grid-cols-2 gap-3">
-          <div>
-            <label htmlFor="prof-goal" className="block text-xs font-semibold mb-1">
-              Daily Learning Goal (Minutes)
-            </label>
-            <input
-              id="prof-goal"
-              type="number"
-              min="5"
-              max="180"
-              step="5"
-              value={settings.dailyGoalMinutes}
-              onChange={(e) => updateSettings({ dailyGoalMinutes: Number(e.target.value) || 20 })}
-              className="w-full px-3 py-2 rounded-xl bg-slate-100 text-xs font-medium"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="prof-comp" className="block text-xs font-semibold mb-1">
-              Active AI Companion
-            </label>
-            <select
-              id="prof-comp"
-              value={settings.companionSettings?.selected || 'luna'}
-              onChange={(e) => {
-                updateProfile({ preferredCompanion: e.target.value });
-                updateSettings({ companionSettings: { selected: e.target.value } });
-              }}
-              className="w-full px-3 py-2 rounded-xl bg-slate-100 text-xs font-medium"
-            >
-              <option value="luna">{settings.companionSettings?.lunaName || 'Luna'} (Female AI)</option>
-              <option value="alex">{settings.companionSettings?.alexName || 'Alex'} (Male AI)</option>
-            </select>
-          </div>
-        </div>
-      </section>
-
-      {/* PWA Install & Local Backup */}
-      <section className="rounded-3xl p-4 bg-white border border-slate-200 shadow-sm space-y-3">
-        <h2 className="text-sm font-bold text-slate-900">App &amp; Local Data</h2>
-
-        <div className="grid grid-cols-1 xs:grid-cols-2 gap-2.5">
+        {tab === 'data' && (
+          <section className="rounded-2xl p-4 bg-white border border-slate-200 space-y-4">
+        <div className="grid grid-cols-2 gap-2.5">
           <button
             type="button"
             disabled={isInstalled}
@@ -420,7 +429,9 @@ export default function Profile() {
             <RotateCcw className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
-      </section>
+          </section>
+        )}
+      </div>
 
       <ConfirmDialog
         open={Boolean(confirmAction)}

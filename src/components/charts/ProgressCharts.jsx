@@ -14,7 +14,31 @@ import {
 } from 'recharts';
 import { formatShortDate } from '../../utils/formatters';
 
-export function ProgressCharts({ testResults, metrics }) {
+export const CHARTS = [
+  { id: 'activity', label: 'Activity' },
+  { id: 'trend', label: 'Score trend' },
+  { id: 'subjects', label: 'Subjects' },
+  { id: 'accuracy', label: 'Accuracy' }
+];
+
+function ChartCard({ title, note, empty, children }) {
+  return (
+    <section className="flex-1 min-h-0 overflow-y-auto flex flex-col rounded-2xl p-4 bg-white border border-slate-200">
+      <h2 className="text-sm font-bold text-slate-900">{title}</h2>
+      <p className="text-xs text-slate-500 mb-3">{note}</p>
+      {empty ? (
+        <p className="flex-1 flex items-center justify-center text-xs text-slate-500 text-center">{empty}</p>
+      ) : (
+        <div className="relative flex-1 min-h-40">
+          <div className="absolute inset-0">{children}</div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Renders one chart at a time, filling the height the page gives it. */
+export function ProgressCharts({ chart, testResults, metrics }) {
   const scoreTrend = [...testResults]
     .reverse()
     .slice(-12)
@@ -30,114 +54,69 @@ export function ProgressCharts({ testResults, metrics }) {
     { name: 'Unanswered', value: metrics.accuracySummary.unanswered, color: '#94a3b8' }
   ].filter((d) => d.value > 0);
 
-  return (
-    <div className="space-y-4">
-      {/* 1. Weekly Learning Activity */}
-      <section className="rounded-3xl p-4 bg-white border border-slate-200 shadow-sm">
-        <h2 className="text-sm font-bold text-slate-900 mb-1">
-          Weekly Learning Activity (Minutes)
-        </h2>
-        <p className="text-xs text-slate-500 mb-3">
-          Calculated from your actual lesson &amp; quiz sessions over the last 7 days
-        </p>
-        <div className="w-full h-48">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={metrics.weeklyActivity} margin={{ top: 6, right: 8, left: -20, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
-              <XAxis dataKey="day" tick={{ fontSize: 11 }} />
-              <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
-              <Tooltip
-                contentStyle={{
-                  borderRadius: '12px',
-                  fontSize: '12px',
-                  border: '1px solid rgba(99,102,241,0.3)'
-                }}
-              />
-              <Bar dataKey="minutes" name="Minutes" fill="#6366f1" radius={[8, 8, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </section>
+  if (chart === 'trend') {
+    return (
+      <ChartCard
+        title="Score Improvement Trend"
+        note="Percentage scored across completed tests"
+        empty={scoreTrend.length === 0 && 'Complete your first test to plot score improvement over time.'}
+      >
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={scoreTrend} margin={{ top: 6, right: 12, left: -20, bottom: 0 }}>
+            <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
+            <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+            <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
+            <Tooltip
+              contentStyle={{ borderRadius: '12px', fontSize: '12px' }}
+              formatter={(v) => [`${v}%`, 'Score']}
+            />
+            <Line
+              type="monotone"
+              dataKey="score"
+              stroke="#7c3aed"
+              strokeWidth={3}
+              dot={{ r: 4, fill: '#4f46e5' }}
+              activeDot={{ r: 6 }}
+            />
+          </LineChart>
+        </ResponsiveContainer>
+      </ChartCard>
+    );
+  }
 
-      {/* 2. Score Improvement Line Chart */}
-      <section className="rounded-3xl p-4 bg-white border border-slate-200 shadow-sm">
-        <h2 className="text-sm font-bold text-slate-900 mb-1">
-          Score Improvement Trend
-        </h2>
-        <p className="text-xs text-slate-500 mb-3">
-          Percentage scored across completed tests
-        </p>
-        {scoreTrend.length === 0 ? (
-          <p className="text-xs text-slate-500 py-8 text-center">
-            Complete your first test to plot score improvement over time.
-          </p>
-        ) : (
-          <div className="w-full h-48">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={scoreTrend} margin={{ top: 6, right: 12, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
-                <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
-                <Tooltip
-                  contentStyle={{ borderRadius: '12px', fontSize: '12px' }}
-                  formatter={(v) => [`${v}%`, 'Score']}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="score"
-                  stroke="#7c3aed"
-                  strokeWidth={3}
-                  dot={{ r: 4, fill: '#4f46e5' }}
-                  activeDot={{ r: 6 }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        )}
-      </section>
+  if (chart === 'subjects') {
+    return (
+      <ChartCard
+        title="Subject Performance (%)"
+        note="Average score grouped by subject"
+        empty={
+          metrics.subjectPerformance.length === 0 &&
+          'Take tests across subjects to compare your strongest and weakest areas.'
+        }
+      >
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={metrics.subjectPerformance} margin={{ top: 6, right: 8, left: -20, bottom: 16 }}>
+            <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
+            <XAxis dataKey="subject" tick={{ fontSize: 10 }} interval={0} angle={-18} textAnchor="end" height={45} />
+            <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
+            <Tooltip contentStyle={{ borderRadius: '12px', fontSize: '12px' }} formatter={(v) => [`${v}%`, 'Avg']} />
+            <Bar dataKey="average" name="Average %" fill="#2563eb" radius={[8, 8, 0, 0]} />
+          </BarChart>
+        </ResponsiveContainer>
+      </ChartCard>
+    );
+  }
 
-      {/* 3. Subject Performance Bar Chart */}
-      <section className="rounded-3xl p-4 bg-white border border-slate-200 shadow-sm">
-        <h2 className="text-sm font-bold text-slate-900 mb-1">
-          Subject Performance (%)
-        </h2>
-        <p className="text-xs text-slate-500 mb-3">
-          Average score grouped by subject
-        </p>
-        {metrics.subjectPerformance.length === 0 ? (
-          <p className="text-xs text-slate-500 py-8 text-center">
-            Take tests across subjects to compare your strongest and weakest areas.
-          </p>
-        ) : (
-          <div className="w-full h-52">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={metrics.subjectPerformance} margin={{ top: 6, right: 8, left: -20, bottom: 16 }}>
-                <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
-                <XAxis dataKey="subject" tick={{ fontSize: 10 }} interval={0} angle={-18} textAnchor="end" height={45} />
-                <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
-                <Tooltip contentStyle={{ borderRadius: '12px', fontSize: '12px' }} formatter={(v) => [`${v}%`, 'Avg']} />
-                <Bar dataKey="average" name="Average %" fill="#2563eb" radius={[8, 8, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        )}
-      </section>
-
-      {/* 4. Correct vs Incorrect Pie Chart */}
-      <section className="rounded-3xl p-4 bg-white border border-slate-200 shadow-sm">
-        <h2 className="text-sm font-bold text-slate-900 mb-1">
-          Answer Accuracy Breakdown
-        </h2>
-        <p className="text-xs text-slate-500 mb-3">
-          Correct vs incorrect vs unanswered questions
-        </p>
-        {accuracyData.length === 0 ? (
-          <p className="text-xs text-slate-500 py-8 text-center">
-            No question responses recorded yet.
-          </p>
-        ) : (
-          <div className="flex flex-col sm:flex-row items-center gap-4">
-            <div className="w-full sm:w-1/2 h-44">
+  if (chart === 'accuracy') {
+    return (
+      <ChartCard
+        title="Answer Accuracy Breakdown"
+        note="Correct vs incorrect vs unanswered questions"
+        empty={accuracyData.length === 0 && 'No question responses recorded yet.'}
+      >
+        <div className="h-full flex flex-col gap-3">
+          <div className="relative flex-1 min-h-0">
+            <div className="absolute inset-0">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
@@ -146,8 +125,8 @@ export function ProgressCharts({ testResults, metrics }) {
                     nameKey="name"
                     cx="50%"
                     cy="50%"
-                    innerRadius={40}
-                    outerRadius={68}
+                    innerRadius="45%"
+                    outerRadius="80%"
                     paddingAngle={4}
                   >
                     {accuracyData.map((entry) => (
@@ -158,18 +137,38 @@ export function ProgressCharts({ testResults, metrics }) {
                 </PieChart>
               </ResponsiveContainer>
             </div>
-            <div className="flex flex-wrap sm:flex-col gap-2.5 justify-center">
-              {accuracyData.map((entry) => (
-                <div key={entry.name} className="flex items-center gap-2 text-xs">
-                  <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: entry.color }} />
-                  <span className="font-semibold text-slate-800">{entry.name}:</span>
-                  <span className="text-slate-600">{entry.value}</span>
-                </div>
-              ))}
-            </div>
           </div>
-        )}
-      </section>
-    </div>
+          <div className="shrink-0 flex flex-wrap gap-3 justify-center">
+            {accuracyData.map((entry) => (
+              <div key={entry.name} className="flex items-center gap-2 text-xs">
+                <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: entry.color }} />
+                <span className="font-semibold text-slate-800">{entry.name}:</span>
+                <span className="text-slate-600">{entry.value}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </ChartCard>
+    );
+  }
+
+  return (
+    <ChartCard title="Weekly Learning Activity (Minutes)" note="Your lesson & quiz sessions over the last 7 days">
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={metrics.weeklyActivity} margin={{ top: 6, right: 8, left: -20, bottom: 0 }}>
+          <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
+          <XAxis dataKey="day" tick={{ fontSize: 11 }} />
+          <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
+          <Tooltip
+            contentStyle={{
+              borderRadius: '12px',
+              fontSize: '12px',
+              border: '1px solid rgba(99,102,241,0.3)'
+            }}
+          />
+          <Bar dataKey="minutes" name="Minutes" fill="#6366f1" radius={[8, 8, 0, 0]} />
+        </BarChart>
+      </ResponsiveContainer>
+    </ChartCard>
   );
 }

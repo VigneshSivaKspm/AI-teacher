@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
-  ArrowLeft,
   Bookmark,
   CheckCircle2,
   ChevronLeft,
@@ -24,6 +23,7 @@ import { TeachingPointer } from '../components/teacher/TeachingPointer';
 import { HighlightedSentence } from '../components/teacher/HighlightedSentence';
 import { DiagramRenderer } from '../components/teacher/DiagramRenderer';
 import { YouTubeCard } from '../components/teacher/YouTubeCard';
+import { HeaderActions, headerButtonClass } from '../components/layout/HeaderSlot';
 
 export default function Classroom() {
   const { lessonId } = useParams();
@@ -194,45 +194,27 @@ export default function Classroom() {
 
   return (
     <div className="space-y-4">
-      {/* Top Bar */}
-      <div className="flex items-center justify-between gap-2">
+      <HeaderActions>
         <button
           type="button"
-          onClick={() => navigate('/teacher')}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-white border border-slate-200 text-xs font-semibold"
+          onClick={() => toggleLessonBookmark(lesson)}
+          aria-label={isBookmarked ? 'Remove bookmark' : 'Bookmark lesson'}
+          className={`${headerButtonClass} ${isBookmarked ? 'text-indigo-600' : ''}`}
         >
-          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-          Back
+          <Bookmark className={`w-5 h-5 ${isBookmarked ? 'fill-current' : ''}`} aria-hidden="true" />
         </button>
-
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => toggleLessonBookmark(lesson)}
-            aria-label={isBookmarked ? 'Remove bookmark' : 'Bookmark lesson'}
-            className={`inline-flex items-center gap-1 px-3 py-2 rounded-2xl text-xs font-semibold border ${
-              isBookmarked
-                ? 'bg-indigo-600 text-white border-indigo-600'
-                : 'bg-white border-slate-200'
-            }`}
-          >
-            <Bookmark className="w-4 h-4" aria-hidden="true" />
-            <span>{isBookmarked ? 'Saved' : 'Save'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              voiceService.stop();
-              navigate(`/test/${lesson.id}`);
-            }}
-            className="inline-flex items-center gap-1 px-3 py-2 rounded-2xl bg-indigo-600 text-white text-xs font-bold shadow-sm"
-          >
-            <ClipboardCheck className="w-4 h-4" aria-hidden="true" />
-            Take Test
-          </button>
-        </div>
-      </div>
+        <button
+          type="button"
+          onClick={() => {
+            voiceService.stop();
+            navigate(`/test/${lesson.id}`);
+          }}
+          className="inline-flex items-center gap-1 mx-1 px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold"
+        >
+          <ClipboardCheck className="w-4 h-4" aria-hidden="true" />
+          Test
+        </button>
+      </HeaderActions>
 
       {/* Lesson Header */}
       <header className="rounded-3xl p-4 bg-white border border-slate-200 shadow-sm">

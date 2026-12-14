@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import {
@@ -8,10 +8,8 @@ import {
   ClipboardList,
   Copy,
   Cpu,
-  GraduationCap,
   Mic,
   MicOff,
-  Play,
   Send,
   Sparkles,
   Trash2,
@@ -22,12 +20,13 @@ import { useApp } from '../context/AppContext';
 import { BRAND } from '../utils/brand';
 import { getSpeechLangCode, t } from '../utils/i18n';
 import { aiService } from '../services/aiService';
-import { getLessonsBySubject, searchLessons } from '../services/lessonService';
 import { voiceService } from '../services/voiceService';
 import { dbClear, dbGetAll, dbPut, STORES } from '../services/storageService';
 import { uid } from '../utils/formatters';
 import { useCloudAI } from '../hooks/useCloudAI';
 import { LocalAIModal } from '../components/teacher/LocalAIModal';
+import { HeaderActions, headerButtonClass } from '../components/layout/HeaderSlot';
+import { Segmented } from '../components/common/Segmented';
 
 export default function Teacher() {
   const { profile, settings, localModelId, saveStudyItem, showToast } = useApp();
@@ -44,10 +43,8 @@ export default function Teacher() {
   const [speakingMsgId, setSpeakingMsgId] = useState(null);
   const [copiedId, setCopiedId] = useState(null);
   const [localAIModalOpen, setLocalAIModalOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState('chat'); // 'chat' | 'curriculum'
-  const [curriculumSearch, setCurriculumSearch] = useState('');
 
-  const chatEndRef = useRef(null);
+  const chatRef = useRef(null);
   const formRef = useRef(null);
 
   useEffect(() => {
@@ -62,17 +59,9 @@ export default function Teacher() {
   }, []);
 
   useEffect(() => {
-    if (messages.length > 0) chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const feed = chatRef.current;
+    if (feed && messages.length > 0) feed.scrollTo({ top: feed.scrollHeight, behavior: 'smooth' });
   }, [messages, loading]);
-
-  const curriculumLessons = useMemo(() => {
-    const base = curriculumSearch.trim()
-      ? searchLessons(curriculumSearch)
-      : getLessonsBySubject(subjectFilter);
-    return subjectFilter === 'All' || !curriculumSearch.trim()
-      ? base
-      : base.filter((l) => l.subject === subjectFilter);
-  }, [subjectFilter, curriculumSearch]);
 
   const sendQuestion = async (rawText) => {
     const clean = String(rawText ?? input).trim();
@@ -188,196 +177,73 @@ export default function Teacher() {
   };
 
   return (
-    <div className="space-y-3.5">
-      {/* Header & Engine Switch */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="min-w-0">
-          <h1 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-            <GraduationCap className="w-5 h-5 text-indigo-600 shrink-0" aria-hidden="true" />
-            <span className="truncate">{t(lang, 'aiTeacherTitle')}</span>
-          </h1>
-          <p className="text-xs text-slate-500">
-            {localModelId
-              ? `On-Device Local AI: ${localModelId}`
-              : cloudAI
-              ? 'Online AI (Groq) • built-in lessons when offline'
-              : 'Built-in Educational Knowledge Base (Offline Ready)'}
-          </p>
-        </div>
-
+    <div className="h-full min-h-0 flex flex-col gap-2">
+      <HeaderActions>
+        {messages.length > 0 && (
+          <button type="button" onClick={handleClearChat} aria-label="Clear teacher chat" className={headerButtonClass}>
+            <Trash2 className="w-5 h-5" aria-hidden="true" />
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setLocalAIModalOpen(true)}
-          className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-semibold border transition-colors ${
-            localModelId
-              ? 'bg-emerald-500/15 text-emerald-700 border-emerald-500/30'
-              : 'bg-white text-slate-700 border-slate-200'
-          }`}
+          aria-label={localModelId ? 'On-device AI is on' : 'Set up on-device AI'}
+          className={`${headerButtonClass} ${localModelId ? 'text-emerald-600' : ''}`}
         >
-          <Cpu className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>{localModelId ? 'Local AI On' : 'Local AI'}</span>
+          <Cpu className="w-5 h-5" aria-hidden="true" />
         </button>
-      </div>
+      </HeaderActions>
 
-      {/* View Switch: Ask AI Teacher vs Browse 49 Lessons */}
-      <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-200/70">
-        <button
-          type="button"
-          onClick={() => setActiveTab('chat')}
-          className={`py-2 rounded-xl text-xs font-bold transition-colors ${
-            activeTab === 'chat'
-              ? 'bg-white text-indigo-600 shadow-sm'
-              : 'text-slate-600'
-          }`}
-        >
-          Ask AI Teacher
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('curriculum')}
-          className={`py-2 rounded-xl text-xs font-bold transition-colors ${
-            activeTab === 'curriculum'
-              ? 'bg-white text-indigo-600 shadow-sm'
-              : 'text-slate-600'
-          }`}
-        >
-          49 Lessons Library
-        </button>
-      </div>
-
-      {/* Subject Chips */}
-      <div className="flex gap-1.5 overflow-x-auto pb-1">
-        {['All', ...BRAND.subjects].map((subj) => (
-          <button
-            key={subj}
-            type="button"
-            onClick={() => setSubjectFilter(subj)}
-            className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
-              subjectFilter === subj
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'bg-white border border-slate-200 text-slate-600'
-            }`}
-          >
-            {subj}
-          </button>
-        ))}
-      </div>
-
-      {activeTab === 'curriculum' ? (
-        <div className="space-y-3">
-          <input
-            type="search"
-            value={curriculumSearch}
-            onChange={(e) => setCurriculumSearch(e.target.value)}
-            placeholder="Filter lessons by topic or keyword..."
-            className="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 text-sm outline-none focus:border-indigo-500"
+      {/* Answer style and subject */}
+      <div className="shrink-0 flex items-stretch gap-2">
+        <div className="flex-1 min-w-0">
+          <Segmented
+            label="Answer style"
+            options={[
+              { id: 'quick', label: 'Quick' },
+              { id: 'detailed', label: 'Detailed' },
+              { id: 'interactive', label: 'Interactive' }
+            ]}
+            value={responseMode}
+            onChange={setResponseMode}
           />
-
-          <div className="space-y-2.5">
-            {curriculumLessons.map((lesson) => (
-              <article
-                key={lesson.id}
-                className="rounded-3xl p-4 bg-white border border-slate-200 shadow-sm space-y-2"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <span className="text-[11px] font-bold uppercase text-indigo-600">
-                      {lesson.subject} • {lesson.difficulty} • {lesson.durationMinutes} min
-                    </span>
-                    <h2 className="text-sm font-bold text-slate-900 mt-0.5">{lesson.title}</h2>
-                  </div>
-                </div>
-                <p className="text-xs text-slate-600">{lesson.summary}</p>
-                <div className="flex items-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/classroom/${lesson.id}`)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold shadow-sm"
-                  >
-                    <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
-                    Interactive Lesson
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/test/${lesson.id}`)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 text-xs font-semibold"
-                  >
-                    <ClipboardList className="w-3.5 h-3.5" aria-hidden="true" />
-                    {t(lang, 'takeTest')}
-                  </button>
-                </div>
-              </article>
-            ))}
-          </div>
         </div>
-      ) : (
-        <>
-          {/* AI Response Mode Selector */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex-1 grid grid-cols-3 gap-1.5">
-              {[
-                { id: 'quick', label: 'Quick' },
-                { id: 'detailed', label: 'Detailed' },
-                { id: 'interactive', label: 'Interactive' }
-              ].map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => setResponseMode(m.id)}
-                  className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
-                    responseMode === m.id
-                      ? 'bg-indigo-50 text-indigo-700 border-indigo-300'
-                      : 'bg-white border-slate-200 text-slate-600'
-                  }`}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-            {messages.length > 0 && (
-              <button
-                type="button"
-                onClick={handleClearChat}
-                aria-label="Clear teacher chat"
-                className="p-2 rounded-xl text-slate-400 hover:text-rose-500"
-              >
-                <Trash2 className="w-4 h-4" aria-hidden="true" />
-              </button>
-            )}
-          </div>
+        <select
+          aria-label="Subject"
+          value={subjectFilter}
+          onChange={(e) => setSubjectFilter(e.target.value)}
+          className="w-24 px-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700"
+        >
+          <option value="All">Subject</option>
+          {BRAND.subjects.map((subj) => (
+            <option key={subj} value={subj}>
+              {subj}
+            </option>
+          ))}
+        </select>
+      </div>
 
-          {cloudAI && !localModelId && (
-            <p className="text-xs text-slate-500">
-              Questions are sent to Groq for answers. AI can make mistakes, so check important facts.
-            </p>
-          )}
-
-          {/* Conversation Feed */}
-          <div className="space-y-3 min-h-[38dvh]">
+      {/* Conversation feed: the only part of this screen that scrolls */}
+      <div ref={chatRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col gap-3">
             {messages.length === 0 && (
-              <div className="rounded-3xl p-5 bg-white border border-slate-200 space-y-3">
-                <div className="flex items-center gap-2 text-indigo-600">
-                  <Sparkles className="w-5 h-5" aria-hidden="true" />
-                  <h2 className="text-sm font-bold text-slate-900">
-                    Ask a concept or pick a topic to start
-                  </h2>
-                </div>
-                <p className="text-xs text-slate-600">
-                  Choose Quick Answer, Detailed Explanation, or Interactive Teaching with live animated pointer &amp; voice!
-                </p>
-                <div className="flex flex-wrap gap-1.5">
+              <div className="my-auto text-center space-y-3 py-2">
+                <span className="mx-auto flex items-center justify-center size-14 rounded-2xl bg-indigo-50 text-indigo-600 short:hidden">
+                  <Sparkles className="w-7 h-7" aria-hidden="true" />
+                </span>
+                <h2 className="text-base font-bold text-slate-900">What would you like to learn?</h2>
+                <p className="text-xs text-slate-500 px-6">Ask your own question or start with one of these.</p>
+                <div className="flex flex-col gap-2">
                   {[
                     'Explain Photosynthesis',
                     "Explain Newton's Laws of Motion",
                     'Explain Pythagorean Theorem',
-                    'Explain Binary Numbers & Logic Gates',
                     'Explain Machine Learning'
                   ].map((sample) => (
                     <button
                       key={sample}
                       type="button"
                       onClick={() => sendQuestion(sample)}
-                      className="text-left px-3 py-2 rounded-2xl bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 text-xs font-semibold transition-colors"
+                      className="px-3 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 text-slate-700 text-xs font-semibold"
                     >
                       {sample}
                     </button>
@@ -389,7 +255,7 @@ export default function Teacher() {
             {messages.map((msg) => (
               <div
                 key={msg.id}
-                className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                className={`shrink-0 flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
               >
                 <div
                   className={`max-w-[94%] rounded-3xl p-4 shadow-sm ${
@@ -514,24 +380,29 @@ export default function Teacher() {
             ))}
 
             {loading && (
-              <div className="rounded-3xl p-4 bg-white border border-slate-200 w-3/4 space-y-2">
+              <div className="shrink-0 rounded-2xl p-4 bg-white border border-slate-200 w-3/4 space-y-2">
                 <div className="h-3 w-1/3 rounded skeleton-shimmer" />
                 <div className="h-3 w-full rounded skeleton-shimmer" />
                 <div className="h-3 w-4/5 rounded skeleton-shimmer" />
               </div>
             )}
-            <div ref={chatEndRef} />
-          </div>
+      </div>
 
-          {/* IME-Safe Composer */}
-          <form
-            ref={formRef}
-            onSubmit={(e) => {
-              e.preventDefault();
-              sendQuestion();
-            }}
-            className="sticky bottom-[4.75rem] z-20 rounded-3xl p-2 bg-white/95 backdrop-blur-md border border-slate-200 shadow-lg flex items-end gap-2"
-          >
+      {cloudAI && !localModelId && (
+        <p className="shrink-0 text-[11px] text-center text-slate-400">
+          Answered online by Groq. AI can make mistakes.
+        </p>
+      )}
+
+      {/* IME-safe composer */}
+      <form
+        ref={formRef}
+        onSubmit={(e) => {
+          e.preventDefault();
+          sendQuestion();
+        }}
+        className="shrink-0 rounded-2xl p-1.5 bg-white border border-slate-200 shadow-sm flex items-end gap-2"
+      >
             <button
               type="button"
               onClick={toggleMic}
@@ -566,9 +437,7 @@ export default function Teacher() {
             >
               <Send className="w-5 h-5" aria-hidden="true" />
             </button>
-          </form>
-        </>
-      )}
+      </form>
 
       <LocalAIModal open={localAIModalOpen} onClose={() => setLocalAIModalOpen(false)} />
     </div>

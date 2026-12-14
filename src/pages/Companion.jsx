@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import {
-  Bot,
   Camera,
   CameraOff,
   History,
@@ -29,6 +28,7 @@ import { getSpeechLangCode } from '../utils/i18n';
 import { BRAND } from '../utils/brand';
 import { formatShortDate, uid } from '../utils/formatters';
 import { useCloudAI } from '../hooks/useCloudAI';
+import { HeaderActions, headerButtonClass } from '../components/layout/HeaderSlot';
 
 const Avatar3D = lazy(() => import('../components/companion/Avatar3D'));
 
@@ -51,7 +51,7 @@ export default function Companion() {
   const [avatarState, setAvatarState] = useState('idle'); // 'idle' | 'listening' | 'thinking' | 'speaking'
   const [selectedMood, setSelectedMood] = useState('neutral');
   const [speakerEnabled, setSpeakerEnabled] = useState(true);
-  const [showTextChat, setShowTextChat] = useState(true);
+  const [showTextChat, setShowTextChat] = useState(false);
   const [messages, setMessages] = useState([]);
   const [liveCaption, setLiveCaption] = useState(
     `Hi ${profile.name || 'there'}! I am ${companionName}, your AI Companion. How is your day going?`
@@ -64,6 +64,7 @@ export default function Companion() {
   const [cameraMetrics, setCameraMetrics] = useState(null);
   const [cameraStatus, setCameraStatus] = useState('');
   const videoRef = useRef(null);
+  const chatRef = useRef(null);
   const checkInShownRef = useRef(false);
 
   // 3D avatar fallback state
@@ -117,6 +118,11 @@ export default function Companion() {
     if (moodHistoryOpen && !d.open) d.showModal();
     else if (!moodHistoryOpen && d.open) d.close();
   }, [moodHistoryOpen]);
+
+  useEffect(() => {
+    const feed = chatRef.current;
+    if (showTextChat && feed) feed.scrollTop = feed.scrollHeight;
+  }, [messages, showTextChat]);
 
   const speakCompanionReply = (text) => {
     setLiveCaption(text);
@@ -241,6 +247,7 @@ export default function Companion() {
 
     setCameraEnabled(true);
     setCameraStatus('Requesting front camera...');
+    await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
     const res = await cameraService.startCamera(videoRef.current);
     if (!res.ok) {
       setCameraEnabled(false);
@@ -289,50 +296,29 @@ export default function Companion() {
   const bgClass = BACKGROUNDS[compCfg.background || 'aurora'] || BACKGROUNDS.aurora;
 
   return (
-    <div className="space-y-3.5">
-      {/* Top Identity & Customization Bar */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <h1 className="text-lg font-bold text-slate-900 truncate">{companionName}</h1>
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-700 shrink-0">
-              <Bot className="w-3 h-3" aria-hidden="true" />
-              AI Companion
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 capitalize">
-            Status: {avatarState} • Style: {compCfg.style || 'supportive'}
-          </p>
-        </div>
+    <div className="relative h-full min-h-0 flex flex-col gap-2">
+      <HeaderActions>
+        <button type="button" onClick={() => setMoodHistoryOpen(true)} aria-label="Mood check-in history" className={headerButtonClass}>
+          <History className="w-5 h-5" aria-hidden="true" />
+        </button>
+        <button type="button" onClick={() => setCustomModalOpen(true)} aria-label="Customize AI Companion" className={headerButtonClass}>
+          <SlidersHorizontal className="w-5 h-5" aria-hidden="true" />
+        </button>
+      </HeaderActions>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => setMoodHistoryOpen(true)}
-            aria-label="Mood check-in history"
-            className="p-2.5 rounded-2xl bg-white border border-slate-200"
-          >
-            <History className="w-4 h-4" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setCustomModalOpen(true)}
-            aria-label="Customize AI Companion"
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-white border border-slate-200 text-xs font-semibold"
-          >
-            <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
-            <span>Customize</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Immersive Avatar Stage */}
+      {/* Avatar stage: takes whatever height is left */}
       <section
-        className={`rounded-3xl p-5 bg-gradient-to-br ${bgClass} border border-slate-200/70 shadow-lg flex flex-col items-center text-center space-y-3.5`}
+        className={`flex-1 min-h-0 overflow-y-auto rounded-2xl p-3 bg-gradient-to-br ${bgClass} border border-slate-200/70 flex flex-col items-center text-center gap-2`}
       >
-        <div className="w-full flex items-center justify-between text-xs">
-          <span className="px-2.5 py-1 rounded-full bg-white/70 font-semibold backdrop-blur-sm">
-            {aiService.isLocalModelReady() ? 'On-Device Local AI' : cloudAI ? 'Online AI' : 'Built-in Companion Mode'}
+        <div className="shrink-0 w-full flex items-center justify-between text-[11px]">
+          <span className="px-2.5 py-1 rounded-full bg-white/70 font-semibold">
+            {avatarState !== 'idle'
+              ? `${avatarState[0].toUpperCase()}${avatarState.slice(1)}...`
+              : aiService.isLocalModelReady()
+              ? 'On-Device Local AI'
+              : cloudAI
+              ? 'Online AI'
+              : 'Built-in Mode'}
           </span>
           <button
             type="button"
@@ -341,57 +327,60 @@ export default function Companion() {
               setWebglFailed(false);
               updateSettings({ companionSettings: { avatarMode: next } });
             }}
-            className="px-2.5 py-1 rounded-full bg-white/70 font-semibold backdrop-blur-sm"
+            className="px-2.5 py-1 rounded-full bg-white/70 font-semibold"
           >
             {use3D && !webglFailed ? 'Switch to 2D' : 'Try 3D Avatar'}
           </button>
         </div>
 
-        {use3D && !webglFailed ? (
-          <ErrorBoundary
-            fallback={<Avatar2D companionId={companionId} state={avatarState} mood={selectedMood} name={companionName} />}
-            onReset={() => setWebglFailed(true)}
-          >
-            <Suspense
+        <div className="flex-1 min-h-24 w-full flex items-center justify-center [container-type:size]">
+          {use3D && !webglFailed ? (
+            <ErrorBoundary
               fallback={<Avatar2D companionId={companionId} state={avatarState} mood={selectedMood} name={companionName} />}
+              onReset={() => setWebglFailed(true)}
             >
-              <Avatar3D
-                companionId={companionId}
-                state={avatarState}
-                onError={() => setWebglFailed(true)}
-              />
-            </Suspense>
-          </ErrorBoundary>
-        ) : (
-          <Avatar2D
-            companionId={companionId}
-            state={avatarState}
-            mood={selectedMood}
-            name={companionName}
-          />
-        )}
+              <Suspense
+                fallback={<Avatar2D companionId={companionId} state={avatarState} mood={selectedMood} name={companionName} />}
+              >
+                <Avatar3D
+                  companionId={companionId}
+                  state={avatarState}
+                  onError={() => setWebglFailed(true)}
+                />
+              </Suspense>
+            </ErrorBoundary>
+          ) : (
+            <Avatar2D
+              companionId={companionId}
+              state={avatarState}
+              mood={selectedMood}
+              name={companionName}
+            />
+          )}
+        </div>
 
-        {/* Live Conversation Captions */}
+        {/* Live conversation captions */}
         <div
           aria-live="polite"
-          className="w-full p-3.5 rounded-2xl bg-white/88 backdrop-blur-md text-slate-900 text-xs sm:text-sm font-medium shadow-sm leading-relaxed"
+          className="shrink-0 w-full max-h-20 overflow-y-auto px-3 py-2.5 rounded-xl bg-white/90 text-slate-900 text-xs sm:text-sm font-medium shadow-sm leading-relaxed"
         >
           {liveCaption}
         </div>
 
-        {/* Floating Rounded Camera Preview */}
-        <div className="w-full">
-          <CameraPreviewCard
-            videoRef={videoRef}
-            enabled={cameraEnabled}
-            metrics={cameraMetrics}
-            statusNote={cameraStatus}
-            onDisable={toggleCamera}
-          />
-        </div>
+        {cameraEnabled && (
+          <div className="shrink-0 w-full">
+            <CameraPreviewCard
+              videoRef={videoRef}
+              enabled={cameraEnabled}
+              metrics={cameraMetrics}
+              statusNote={cameraStatus}
+              onDisable={toggleCamera}
+            />
+          </div>
+        )}
 
         {/* Primary Media Controls Bar */}
-        <div className="w-full grid grid-cols-5 gap-1.5 pt-1">
+        <div className="shrink-0 w-full grid grid-cols-5 gap-1.5">
           <button
             type="button"
             onClick={toggleMic}
@@ -455,50 +444,35 @@ export default function Companion() {
         </div>
       </section>
 
-      {cloudAI && !aiService.isLocalModelReady() && (
-        <p className="text-center text-xs text-slate-500">
-          Your messages and selected mood are sent to Groq to generate replies. Camera video is never sent.
-        </p>
-      )}
-
-      {/* Voluntary Mood Check-In */}
-      <section className="rounded-3xl p-4 bg-white border border-slate-200 shadow-sm space-y-2.5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xs font-bold uppercase tracking-wide text-slate-600">
-            Mood check-in
-          </h2>
-          <span className="text-xs text-slate-400">Optional</span>
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          {MOOD_OPTIONS.map((m) => {
-            const active = selectedMood === m.id;
-            return (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => handleMoodSelect(m.id)}
-                className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-2xl text-xs font-semibold transition-all ${
-                  active
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : `${m.color} hover:opacity-90`
-                }`}
-              >
-                <span>{m.emoji}</span>
-                <span>{m.label}</span>
-              </button>
-            );
-          })}
-        </div>
+      {/* Voluntary mood check-in */}
+      <section aria-label="Mood check-in (optional)" className="chip-row">
+        {MOOD_OPTIONS.map((m) => {
+          const active = selectedMood === m.id;
+          return (
+            <button
+              key={m.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => handleMoodSelect(m.id)}
+              className={`shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold ${
+                active ? 'bg-indigo-600 text-white' : m.color
+              }`}
+            >
+              <span>{m.emoji}</span>
+              <span>{m.label}</span>
+            </button>
+          );
+        })}
       </section>
 
-      {/* Quick Supportive Topic Chips */}
-      <div className="flex gap-1.5 overflow-x-auto pb-1">
+      {/* Quick supportive topics */}
+      <div className="chip-row">
         {COMPANION_TOPICS.map((topic) => (
           <button
             key={topic.id}
             type="button"
             onClick={() => sendCompanionMessage(topic.prompt)}
-            className="shrink-0 inline-flex items-center gap-1 px-3 py-2 rounded-2xl bg-white border border-slate-200 text-xs font-semibold text-indigo-600"
+            className="shrink-0 inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-indigo-600"
           >
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
             {topic.label}
@@ -506,29 +480,40 @@ export default function Companion() {
         ))}
       </div>
 
-      {/* Text Conversation Drawer */}
+      <p className="shrink-0 text-[10px] leading-tight text-center text-slate-400">
+        {companionName} is an AI, not a therapist.
+        {cloudAI && !aiService.isLocalModelReady() && ' Messages and mood go to Groq; camera video is never sent.'}
+      </p>
+
+      {/* Text conversation sheet */}
       {showTextChat && (
-        <section className="space-y-2.5">
-          {messages.length > 0 && (
-            <div className="rounded-3xl p-3.5 bg-white border border-slate-200 space-y-2 max-h-60 overflow-y-auto">
-              {messages.map((m) => (
+        <section
+          aria-label={`Chat with ${companionName}`}
+          className="absolute inset-0 z-20 flex flex-col gap-2 rounded-2xl p-3 bg-slate-50 border border-slate-200 shadow-xl"
+        >
+          <div className="shrink-0 flex items-center justify-between">
+            <h2 className="text-sm font-bold text-slate-900">Chat</h2>
+            <button type="button" onClick={() => setShowTextChat(false)} aria-label="Close chat" className={headerButtonClass}>
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div ref={chatRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-2">
+            {messages.length === 0 && (
+              <p className="text-xs text-slate-500 text-center py-6">Say hello to {companionName}.</p>
+            )}
+            {messages.map((m) => (
+              <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 <div
-                  key={m.id}
-                  className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                  className={`max-w-[85%] px-3.5 py-2 rounded-2xl text-xs leading-relaxed ${
+                    m.role === 'user' ? 'bg-indigo-600 text-white' : 'bg-white border border-slate-200 text-slate-900'
+                  }`}
                 >
-                  <div
-                    className={`max-w-[85%] px-3.5 py-2 rounded-2xl text-xs leading-relaxed ${
-                      m.role === 'user'
-                        ? 'bg-indigo-600 text-white'
-                        : 'bg-slate-100 text-slate-900'
-                    }`}
-                  >
-                    {m.text}
-                  </div>
+                  {m.text}
                 </div>
-              ))}
-            </div>
-          )}
+              </div>
+            ))}
+          </div>
 
           <form
             ref={formRef}
@@ -536,7 +521,7 @@ export default function Companion() {
               e.preventDefault();
               sendCompanionMessage();
             }}
-            className="rounded-3xl p-2 bg-white border border-slate-200 shadow-sm flex items-end gap-2"
+            className="shrink-0 rounded-2xl p-1.5 bg-white border border-slate-200 flex items-end gap-2"
           >
             <label htmlFor="companion-input" className="visually-hidden">
               Message {companionName}
@@ -547,25 +532,20 @@ export default function Companion() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder={`Talk to ${companionName} about your day, goals, or study stress...`}
-              className="flex-1 bg-transparent text-sm px-2 py-2 outline-none resize-none max-h-24"
+              placeholder={`Message ${companionName}...`}
+              className="flex-1 min-w-0 bg-transparent text-sm px-2 py-2 outline-none resize-none max-h-24"
             />
             <button
               type="submit"
               disabled={!input.trim()}
               aria-label="Send message"
-              className="p-2.5 rounded-2xl bg-indigo-600 disabled:opacity-40 text-white"
+              className="p-2.5 rounded-xl bg-indigo-600 disabled:opacity-40 text-white"
             >
               <Send className="w-4 h-4" aria-hidden="true" />
             </button>
           </form>
         </section>
       )}
-
-      {/* Healthy Boundaries Note */}
-      <p className="text-xs text-center text-slate-500 px-3">
-        {companionName} is a supportive AI study companion—not a therapist or substitute for real friends, family, or professional care.
-      </p>
 
       {/* Customization Modal */}
       <dialog

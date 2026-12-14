@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { BarChart3, GraduationCap, HeartHandshake, Home, User } from 'lucide-react';
+import { BarChart3, BookOpen, GraduationCap, HeartHandshake, Home } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useApp } from '../../context/AppContext';
 import { t } from '../../utils/i18n';
@@ -11,18 +11,18 @@ export function BottomNav() {
 
   const items = [
     { to: '/', label: t(lang, 'navHome'), icon: Home, match: ['/'] },
-    { to: '/teacher', label: t(lang, 'navTeacher'), icon: GraduationCap, match: ['/teacher', '/classroom', '/saved', '/test', '/results'] },
+    { to: '/teacher', label: t(lang, 'navTeacher'), icon: GraduationCap, match: ['/teacher'] },
     { to: '/progress', label: t(lang, 'navProgress'), icon: BarChart3, match: ['/progress'] },
     { to: '/companion', label: t(lang, 'navCompanion'), icon: HeartHandshake, match: ['/companion'] },
-    { to: '/profile', label: t(lang, 'navProfile'), icon: User, match: ['/profile'] }
+    { to: '/lessons', label: t(lang, 'navLessons'), icon: BookOpen, match: ['/lessons', '/classroom', '/test', '/results'] }
   ];
 
   return (
     <nav
       aria-label="Primary mobile navigation"
-      className="fixed bottom-0 inset-x-0 z-40 flex justify-center pointer-events-none"
+      className="shrink-0 z-30"
     >
-      <div className="pointer-events-auto w-full max-w-lg bg-white/92 backdrop-blur-lg border-t border-slate-200/80 shadow-[0_-6px_24px_rgba(15,23,42,0.08)] pb-safe px-1 pt-1.5">
+      <div className="bg-white border-t border-slate-200/80 pb-safe px-1 pt-1.5">
         <ul className="grid grid-cols-5 gap-0.5 items-center m-0 p-0 list-none">
           {items.map((item) => {
             const Icon = item.icon;

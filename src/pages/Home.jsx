@@ -1,8 +1,7 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
-  ArrowRight,
   Bookmark,
-  BookOpen,
+  ClipboardList,
   Flame,
   GraduationCap,
   HeartHandshake,
@@ -11,311 +10,129 @@ import {
   Target,
   Trophy
 } from 'lucide-react';
-import { motion } from 'framer-motion';
 import { useApp } from '../context/AppContext';
 import { getLessonById } from '../services/lessonService';
 import { getTimeGreeting, t } from '../utils/i18n';
-import { BRAND } from '../utils/brand';
-import { InstallBanner } from '../components/pwa/InstallBanner';
-import { OfflineIndicator } from '../components/pwa/OfflineIndicator';
 import { SkeletonCard } from '../components/common/SkeletonCard';
 
 export default function Home() {
   const { profile, settings, metrics, recommendations, lessonProgress, dataLoaded } = useApp();
-  const navigate = useNavigate();
   const lang = profile.language || 'en';
-  const greeting = getTimeGreeting(lang);
-  const displayName = profile.name || 'Learner';
   const companionName =
     settings.companionSettings?.selected === 'alex'
       ? settings.companionSettings?.alexName || 'Alex'
       : settings.companionSettings?.lunaName || 'Luna';
 
-  const latestInProgress = lessonProgress.find((p) => !p.completed) || lessonProgress[0] || null;
-  const continueLesson = latestInProgress ? getLessonById(latestInProgress.lessonId) : null;
-
-  const recentLessons = lessonProgress
-    .slice(0, 4)
-    .map((p) => ({ progress: p, lesson: getLessonById(p.lessonId) }))
-    .filter((entry) => Boolean(entry.lesson));
+  const latest = lessonProgress.find((p) => !p.completed) || lessonProgress[0] || null;
+  const latestLesson = latest ? getLessonById(latest.lessonId) : null;
+  const resume = latestLesson || getLessonById('photosynthesis');
 
   const goalMinutes = Math.max(5, Number(settings.dailyGoalMinutes || 20));
   const goalPct = Math.min(100, Math.round((metrics.todayMinutes / goalMinutes) * 100));
 
+  const stats = [
+    { label: 'Streak', value: `${metrics.streak} ${t(lang, 'days')}`, icon: Flame, tone: 'text-amber-600' },
+    {
+      label: 'Avg score',
+      value: metrics.totalTestsCompleted > 0 ? `${metrics.avgScore}%` : '—',
+      icon: Trophy,
+      tone: 'text-indigo-600'
+    },
+    { label: 'Today', value: `${metrics.todayMinutes}/${goalMinutes}m`, icon: Target, tone: 'text-emerald-600' }
+  ];
+
+  const tiles = [
+    { to: '/teacher', title: t(lang, 'aiTeacherTitle'), note: 'Ask a question', icon: GraduationCap, tone: 'bg-indigo-50 text-indigo-600' },
+    { to: '/companion', title: companionName, note: 'Check in and chat', icon: HeartHandshake, tone: 'bg-purple-50 text-purple-600' },
+    { to: '/test', title: 'Practice test', note: 'Quiz yourself', icon: ClipboardList, tone: 'bg-emerald-50 text-emerald-600' },
+    { to: '/saved', title: t(lang, 'savedLessons'), note: 'Review your notes', icon: Bookmark, tone: 'bg-amber-50 text-amber-600' }
+  ];
+
+  const recommendation = recommendations[0];
+
   return (
-    <div className="space-y-4">
-      <OfflineIndicator />
-      <InstallBanner />
-
-      {/* Personalized Greeting Header */}
-      <motion.section
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="rounded-3xl p-4 bg-white border border-slate-200 shadow-sm"
-      >
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-xs font-semibold text-indigo-600">{BRAND.appName}</p>
-            <h1 className="text-xl font-bold leading-snug mt-0.5 text-slate-900">
-              {greeting}, {displayName}!
-            </h1>
-            <p className="text-xs text-slate-500 mt-1">
-              Ready to learn something exciting or check in with {companionName}?
-            </p>
-          </div>
-          <Link
-            to="/saved"
-            aria-label={t(lang, 'savedLessons')}
-            className="shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-2xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors"
-          >
-            <Bookmark className="w-4 h-4" aria-hidden="true" />
-          </Link>
+    <div className="h-full min-h-0 flex flex-col gap-3">
+      <section className="shrink-0 rounded-2xl p-4 bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-sm">
+        <h2 className="text-lg font-semibold leading-snug truncate">
+          {getTimeGreeting(lang)}, {profile.name || 'Learner'}!
+        </h2>
+        <div className="flex items-center justify-between text-xs mt-2 mb-1.5 text-indigo-100">
+          <span>{t(lang, 'todayGoal')}</span>
+          <span className="font-semibold text-white">{goalPct}%</span>
         </div>
-
-        {/* Two prominent action buttons */}
-        <div className="grid grid-cols-2 gap-2.5 mt-4">
-          <button
-            type="button"
-            onClick={() => navigate('/teacher')}
-            className="inline-flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-2xl bg-indigo-600 text-white font-semibold text-[13px] leading-tight hover:bg-indigo-700 transition-colors"
-          >
-            <GraduationCap className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>{t(lang, 'startLearning')}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/companion')}
-            className="inline-flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-2xl bg-indigo-50 text-indigo-700 font-semibold text-[13px] leading-tight hover:bg-indigo-100 transition-colors"
-          >
-            <HeartHandshake className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>{t(lang, 'talkToCompanion')}</span>
-          </button>
-        </div>
-      </motion.section>
-
-      {/* Live Metrics Strip */}
-      <section aria-label="Learning statistics" className="grid grid-cols-3 gap-2.5">
-        <div className="rounded-3xl p-3 text-center bg-white border border-slate-200 shadow-sm">
-          <div className="flex flex-col items-center gap-1 text-amber-600 text-xs font-medium">
-            <Flame className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>Streak</span>
-          </div>
-          <p className="text-lg font-extrabold text-slate-900 mt-1">
-            {metrics.streak} <span className="text-xs font-medium text-slate-500">{t(lang, 'days')}</span>
-          </p>
-        </div>
-
-        <div className="rounded-3xl p-3 text-center bg-white border border-slate-200 shadow-sm">
-          <div className="flex flex-col items-center gap-1 text-indigo-600 text-xs font-medium">
-            <Trophy className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>Avg Score</span>
-          </div>
-          <p className="text-lg font-extrabold text-slate-900 mt-1">
-            {metrics.totalTestsCompleted > 0 ? `${metrics.avgScore}%` : '—'}
-          </p>
-        </div>
-
-        <div className="rounded-3xl p-3 text-center bg-white border border-slate-200 shadow-sm">
-          <div className="flex flex-col items-center gap-1 text-emerald-600 text-xs font-medium">
-            <Target className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>Today</span>
-          </div>
-          <p className="text-lg font-extrabold text-slate-900 mt-1">
-            {metrics.todayMinutes}
-            <span className="text-xs font-medium text-slate-500">/{goalMinutes}m</span>
-          </p>
+        <div className="h-2 rounded-full bg-white/25 overflow-hidden">
+          <div className="h-full rounded-full bg-white transition-all duration-500" style={{ width: `${goalPct}%` }} />
         </div>
       </section>
 
-      {/* Today's Learning Goal Bar */}
-      <section className="rounded-3xl p-4 bg-white border border-slate-200 shadow-sm space-y-2">
-        <div className="flex items-center justify-between text-xs">
-          <h2 className="font-bold text-slate-900">{t(lang, 'todayGoal')}</h2>
-          <span className="font-semibold text-indigo-600">
-            {goalPct}% ({metrics.todayMinutes}/{goalMinutes} {t(lang, 'minutes')})
-          </span>
-        </div>
-        <div className="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
-          <div
-            className="h-full rounded-full bg-indigo-600 transition-all duration-500"
-            style={{ width: `${goalPct}%` }}
-          />
-        </div>
+      <section aria-label="Learning statistics" className="shrink-0 grid grid-cols-3 gap-2">
+        {stats.map(({ label, value, icon: Icon, tone }) => (
+          <div key={label} className="rounded-2xl p-2.5 bg-white border border-slate-200 text-center">
+            <div className={`flex items-center justify-center gap-1 text-[11px] font-medium ${tone}`}>
+              <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">{label}</span>
+            </div>
+            <p className="text-base font-bold text-slate-900 mt-0.5 truncate">{value}</p>
+          </div>
+        ))}
       </section>
 
-      {/* Dual Module Showcase Cards */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Link
-          to="/teacher"
-          className="group rounded-3xl p-4 bg-white border border-slate-200 shadow-sm hover:border-indigo-400 transition-all flex items-center gap-3"
-        >
-          <img
-            src="/illustrations/hero-teacher.svg"
-            alt="AI Teacher illustration"
-            className="w-20 h-14 rounded-2xl object-cover shrink-0"
-          />
-          <div className="min-w-0 flex-1">
-            <h2 className="text-sm font-bold text-slate-900 group-hover:text-indigo-600">
-              {t(lang, 'aiTeacherTitle')}
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">
-              {t(lang, 'aiTeacherSubtitle')}
-            </p>
-          </div>
-          <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
-        </Link>
-
-        <Link
-          to="/companion"
-          className="group rounded-3xl p-4 bg-white border border-slate-200 shadow-sm hover:border-purple-400 transition-all flex items-center gap-3"
-        >
-          <img
-            src="/illustrations/hero-companion.svg"
-            alt="AI Companion illustration"
-            className="w-20 h-14 rounded-2xl object-cover shrink-0"
-          />
-          <div className="min-w-0 flex-1">
-            <h2 className="text-sm font-bold text-slate-900 group-hover:text-purple-600">
-              {companionName} • AI Companion
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">
-              {t(lang, 'aiCompanionSubtitle')}
-            </p>
-          </div>
-          <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
-        </Link>
-      </section>
-
-      {/* Continue Learning / Empty State */}
       {!dataLoaded ? (
-        <SkeletonCard lines={2} />
+        <div className="shrink-0">
+          <SkeletonCard lines={1} />
+        </div>
       ) : (
-        <section className="rounded-3xl p-4 bg-white border border-slate-200 shadow-sm space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-              <PlayCircle className="w-4 h-4 text-indigo-600" aria-hidden="true" />
-              {t(lang, 'continueLearning')}
-            </h2>
-            <Link to="/saved" className="text-xs font-semibold text-indigo-600 hover:underline">
-              Saved Notes
-            </Link>
-          </div>
-
-          {continueLesson ? (
-            <div className="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <span className="text-[11px] font-bold uppercase tracking-wide text-indigo-600">
-                  {continueLesson.subject} • {latestInProgress.completedSteps?.length || 0}/{continueLesson.steps.length} steps
-                </span>
-                <h3 className="text-sm font-bold text-slate-900 truncate">
-                  {continueLesson.title}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => navigate(`/classroom/${continueLesson.id}`)}
-                className="shrink-0 px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700"
-              >
-                Resume
-              </button>
-            </div>
-          ) : (
-            <div className="flex items-center gap-3 p-3 rounded-2xl bg-slate-50">
-              <img src="/illustrations/empty-state.svg" alt="" className="w-16 h-12 rounded-xl shrink-0" />
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-slate-900">
-                  No lessons started yet
-                </p>
-                <p className="text-xs text-slate-500">
-                  Try our flagship Photosynthesis interactive lesson with voice &amp; moving pointer!
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => navigate('/classroom/photosynthesis')}
-                className="shrink-0 px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold"
-              >
-                Start
-              </button>
-            </div>
-          )}
-        </section>
+        <Link
+          to={`/classroom/${resume.id}`}
+          className="shrink-0 flex items-center gap-3 p-3 rounded-2xl bg-white border border-slate-200 hover:border-indigo-400"
+        >
+          <PlayCircle className="w-9 h-9 text-indigo-600 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[11px] font-semibold uppercase tracking-wide text-indigo-600">
+              {latestLesson ? t(lang, 'continueLearning') : 'Start here'}
+            </span>
+            <span className="block text-sm font-semibold text-slate-900 truncate">{resume.title}</span>
+            <span className="block text-[11px] text-slate-500 truncate">
+              {resume.subject} •{' '}
+              {latestLesson
+                ? `${latest.completedSteps?.length || 0}/${resume.steps.length} steps`
+                : `${resume.durationMinutes} min`}
+            </span>
+          </span>
+        </Link>
       )}
 
-      {/* Recent Lessons */}
-      <section className="rounded-3xl p-4 bg-white border border-slate-200 shadow-sm space-y-3">
-        <h2 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-          <BookOpen className="w-4 h-4 text-blue-600" aria-hidden="true" />
-          {t(lang, 'recentLessons')}
-        </h2>
-        {recentLessons.length === 0 ? (
-          <p className="text-xs text-slate-500">
-            Your recently studied lessons will appear here automatically once you open a classroom session.
-          </p>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {recentLessons.map(({ progress, lesson }) => (
-              <button
-                key={lesson.id}
-                type="button"
-                onClick={() => navigate(`/classroom/${lesson.id}`)}
-                className="text-left p-3 rounded-2xl bg-slate-50 hover:bg-indigo-500/10 border border-slate-200/70 transition-colors"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold uppercase text-indigo-600">
-                    {lesson.subject}
-                  </span>
-                  <span
-                    className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
-                      progress.completed
-                        ? 'bg-emerald-500/15 text-emerald-700'
-                        : 'bg-amber-500/15 text-amber-700'
-                    }`}
-                  >
-                    {progress.completed ? 'Completed' : 'In Progress'}
-                  </span>
-                </div>
-                <p className="text-xs font-bold text-slate-900 mt-1 truncate">
-                  {lesson.title}
-                </p>
-              </button>
-            ))}
-          </div>
-        )}
+      <section aria-label="Quick actions" className="flex-1 min-h-32 grid grid-cols-2 auto-rows-fr gap-2 max-h-72">
+        {tiles.map(({ to, title, note, icon: Icon, tone }) => (
+          <Link
+            key={to}
+            to={to}
+            className="min-h-0 overflow-hidden flex flex-col justify-center gap-1.5 px-3 py-2 rounded-2xl bg-white border border-slate-200 hover:border-indigo-400"
+          >
+            <span className={`shrink-0 flex items-center justify-center size-9 rounded-xl short:hidden ${tone}`}>
+              <Icon className="w-5 h-5" aria-hidden="true" />
+            </span>
+            <span className="text-sm font-semibold text-slate-900 leading-tight truncate">{title}</span>
+            <span className="text-[11px] text-slate-500 truncate">{note}</span>
+          </Link>
+        ))}
       </section>
 
-      {/* Recommended Topics */}
-      <section className="rounded-3xl p-4 bg-white border border-slate-200 shadow-sm space-y-3">
-        <h2 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-          <Sparkles className="w-4 h-4 text-purple-600" aria-hidden="true" />
-          {t(lang, 'recommendedTopics')}
-        </h2>
-        <div className="space-y-2.5">
-          {recommendations.slice(0, 3).map((rec) => (
-            <div
-              key={rec.id}
-              className="p-3 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-3"
-            >
-              <div className="min-w-0">
-                <span className="inline-block text-[11px] font-bold px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-700 mb-1">
-                  {rec.badge} • {rec.subject}
-                </span>
-                <h3 className="text-xs font-bold text-slate-900 truncate">{rec.title}</h3>
-                <p className="text-xs text-slate-600 line-clamp-2 mt-0.5">{rec.reason}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() =>
-                  navigate(rec.actionType === 'test' ? `/test/${rec.lessonId}` : `/classroom/${rec.lessonId}`)
-                }
-                className="shrink-0 px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700"
-              >
-                Start
-              </button>
-            </div>
-          ))}
-        </div>
-      </section>
+      {recommendation && (
+        <Link
+          to={`/${recommendation.actionType === 'test' ? 'test' : 'classroom'}/${recommendation.lessonId}`}
+          className="shrink-0 mt-auto flex items-center gap-3 p-3 rounded-2xl bg-purple-50 border border-purple-100 short:hidden"
+        >
+          <Sparkles className="w-5 h-5 text-purple-600 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[11px] font-semibold text-purple-700 truncate">
+              {recommendation.badge} • {recommendation.subject}
+            </span>
+            <span className="block text-xs font-semibold text-slate-900 truncate">{recommendation.title}</span>
+          </span>
+          <span className="shrink-0 px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Start</span>
+        </Link>
+      )}
     </div>
   );
 }

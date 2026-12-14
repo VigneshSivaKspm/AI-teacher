@@ -8,7 +8,7 @@ export function ToastHost() {
   return (
     <div
       aria-live="polite"
-      className="fixed top-4 inset-x-0 z-50 flex flex-col items-center gap-2 pointer-events-none px-4 pt-safe"
+      className="fixed top-14 inset-x-0 z-50 flex flex-col items-center gap-2 pointer-events-none px-4 pt-safe"
     >
       <AnimatePresence>
         {toasts.map((toast) => (

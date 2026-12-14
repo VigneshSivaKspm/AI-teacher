@@ -12,8 +12,10 @@ export function OfflineIndicator() {
     updateServiceWorker
   } = useRegisterSW();
 
+  if (isOnline && !needRefresh) return null;
+
   return (
-    <div className="space-y-2">
+    <div className="shrink-0 space-y-2 px-3.5 pt-2">
       {!isOnline && (
         <div
           role="status"

@@ -4,6 +4,7 @@ import { Bookmark, BookOpen, Edit3, Plus, Search, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { formatShortDate } from '../utils/formatters';
+import { HeaderActions, headerButtonClass } from '../components/layout/HeaderSlot';
 
 export default function SavedLessons() {
   const { savedItems, saveStudyItem, removeStudyItem } = useApp();
@@ -62,26 +63,15 @@ export default function SavedLessons() {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <div>
-          <h1 className="text-lg font-bold text-slate-900">Saved Lessons &amp; Notes</h1>
-          <p className="text-xs text-slate-500">
-            Stored offline in IndexedDB for anytime revision
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={openNewNote}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-indigo-600 text-white text-xs font-semibold shadow-sm"
-        >
-          <Plus className="w-4 h-4" aria-hidden="true" />
-          New Note
+    <div className="h-full min-h-0 flex flex-col gap-2.5">
+      <HeaderActions>
+        <button type="button" onClick={openNewNote} aria-label="New note" className={headerButtonClass}>
+          <Plus className="w-5 h-5" aria-hidden="true" />
         </button>
-      </div>
+      </HeaderActions>
 
       {/* Search & Filters */}
-      <div className="space-y-2.5">
+      <div className="shrink-0 space-y-2.5">
         <div className="relative">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
           <label htmlFor="search-saved" className="visually-hidden">
@@ -97,7 +87,7 @@ export default function SavedLessons() {
           />
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="chip-row">
           {[
             { id: 'all', label: 'All' },
             { id: 'bookmark', label: 'Lessons' },
@@ -109,7 +99,7 @@ export default function SavedLessons() {
               key={tab.id}
               type="button"
               onClick={() => setFilterKind(tab.id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
+              className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                 filterKind === tab.id
                   ? 'bg-indigo-600 text-white'
                   : 'bg-white border border-slate-200 text-slate-600'
@@ -121,6 +111,7 @@ export default function SavedLessons() {
         </div>
       </div>
 
+      <div className="flex-1 min-h-0 overflow-y-auto space-y-2.5">
       {editorOpen && (
         <form
           onSubmit={handleSaveNote}
@@ -175,7 +166,7 @@ export default function SavedLessons() {
           <Bookmark className="w-8 h-8 mx-auto text-slate-400" aria-hidden="true" />
           <p className="text-sm font-semibold text-slate-900">No saved items found</p>
           <p className="text-xs text-slate-500">
-            Bookmark lessons, save highlighted points from Classroom, or tap "New Note" above.
+            Bookmark lessons, save highlighted points from Classroom, or tap + above to write a note.
           </p>
         </div>
       ) : (
@@ -236,6 +227,8 @@ export default function SavedLessons() {
           ))}
         </div>
       )}
+
+      </div>
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
