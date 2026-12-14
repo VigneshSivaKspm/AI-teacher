@@ -28,36 +28,32 @@ export function InstallBanner() {
 
   return (
     <>
-      <div className="rounded-3xl p-3.5 bg-gradient-to-r from-indigo-600 via-blue-600 to-purple-600 text-white shadow-lg shadow-indigo-500/20 flex items-center gap-3">
+      <div className="rounded-3xl p-3 bg-white border border-indigo-100 shadow-sm flex items-center gap-2.5">
         <img
           src="/icons/icon-192x192.png"
-          alt={`${BRAND.appName} logo`}
-          className="w-11 h-11 rounded-2xl shrink-0 shadow-md bg-white/10"
+          alt=""
+          className="w-10 h-10 rounded-2xl shrink-0"
         />
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold leading-tight">Install {BRAND.appName}</p>
-          <p className="text-[11px] text-indigo-100 leading-snug mt-0.5">
-            Launch full-screen like a native Android app &amp; study offline.
-          </p>
+          <p className="text-[13px] font-semibold text-slate-900 leading-tight">Install the app</p>
+          <p className="text-xs text-slate-500 leading-snug mt-0.5">Full screen, works offline</p>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={handleInstallClick}
-            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white text-indigo-700 text-xs font-bold shadow-sm hover:bg-indigo-50 transition-colors"
-          >
-            <Download className="w-3.5 h-3.5" aria-hidden="true" />
-            Install Now
-          </button>
-          <button
-            type="button"
-            onClick={dismiss}
-            aria-label="Not Now"
-            className="px-2.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-medium transition-colors"
-          >
-            Not Now
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={handleInstallClick}
+          className="shrink-0 inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 transition-colors"
+        >
+          <Download className="w-3.5 h-3.5" aria-hidden="true" />
+          Install
+        </button>
+        <button
+          type="button"
+          onClick={dismiss}
+          aria-label="Not now"
+          className="shrink-0 p-2 -mr-1 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+        >
+          <X className="w-4 h-4" aria-hidden="true" />
+        </button>
       </div>
 
       <dialog
@@ -67,10 +63,10 @@ export function InstallBanner() {
         onClose={() => setShowHelpModal(false)}
         className="w-full"
       >
-        <div className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800">
+        <div className="bg-white text-slate-900 rounded-3xl p-5 shadow-2xl border border-slate-200">
           <div className="flex items-center justify-between gap-3 mb-3">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+              <div className="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-600 flex items-center justify-center">
                 <Smartphone className="w-5 h-5" aria-hidden="true" />
               </div>
               <h1 id={titleId} className="text-base font-bold">
@@ -81,18 +77,18 @@ export function InstallBanner() {
               type="button"
               onClick={() => setShowHelpModal(false)}
               aria-label="Close install instructions"
-              className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="p-2 rounded-xl hover:bg-slate-100"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
-          <div className="space-y-3 text-xs text-slate-600 dark:text-slate-300">
-            <div className="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800/80">
-              <p className="font-semibold text-slate-900 dark:text-white mb-1">Google Chrome (Android)</p>
+          <div className="space-y-3 text-xs text-slate-600">
+            <div className="p-3 rounded-2xl bg-slate-100">
+              <p className="font-semibold text-slate-900 mb-1">Google Chrome (Android)</p>
               <p>Tap the <strong>⋮</strong> browser menu at the top right, then choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
             </div>
-            <div className="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800/80">
-              <p className="font-semibold text-slate-900 dark:text-white mb-1">Safari (iPhone / iPad)</p>
+            <div className="p-3 rounded-2xl bg-slate-100">
+              <p className="font-semibold text-slate-900 mb-1">Safari (iPhone / iPad)</p>
               <p>Tap the <strong>Share</strong> icon, scroll down, and tap <strong>Add to Home Screen</strong>.</p>
             </div>
           </div>

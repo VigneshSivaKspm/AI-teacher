@@ -58,13 +58,13 @@ export function ConfirmDialog({
       }}
       className="w-full"
     >
-      <div className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800">
+      <div className="bg-white text-slate-900 rounded-3xl p-5 shadow-2xl border border-slate-200">
         <div className="flex items-start gap-3 mb-3">
           <div
             className={`w-10 h-10 rounded-2xl shrink-0 flex items-center justify-center ${
               destructive
-                ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
-                : 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400'
+                ? 'bg-rose-500/15 text-rose-600'
+                : 'bg-indigo-500/15 text-indigo-600'
             }`}
           >
             <AlertCircle className="w-5 h-5" aria-hidden="true" />
@@ -73,7 +73,7 @@ export function ConfirmDialog({
             <h1 id={titleId} className="text-base font-bold leading-snug">
               {title}
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">{message}</p>
+            <p className="text-sm text-slate-600 mt-1">{message}</p>
           </div>
         </div>
 
@@ -82,7 +82,7 @@ export function ConfirmDialog({
             type="submit"
             value="cancel"
             autoFocus
-            className="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+            className="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors"
           >
             {cancelLabel}
           </button>

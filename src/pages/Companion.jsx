@@ -28,18 +28,20 @@ import { CAMERA_CHECKIN_PROMPTS, COMPANION_TOPICS, MOOD_OPTIONS } from '../data/
 import { getSpeechLangCode } from '../utils/i18n';
 import { BRAND } from '../utils/brand';
 import { formatShortDate, uid } from '../utils/formatters';
+import { useCloudAI } from '../hooks/useCloudAI';
 
 const Avatar3D = lazy(() => import('../components/companion/Avatar3D'));
 
 const BACKGROUNDS = {
   aurora: 'from-indigo-600/20 via-blue-500/15 to-purple-600/25',
-  midnight: 'from-slate-900 via-indigo-950 to-purple-950 text-white',
+  midnight: 'from-sky-500/15 via-indigo-500/10 to-slate-500/10',
   sunset: 'from-amber-500/20 via-rose-500/15 to-purple-600/20',
   forest: 'from-emerald-500/20 via-teal-500/15 to-cyan-600/20'
 };
 
 export default function Companion() {
   const { profile, settings, moodHistory, updateSettings, refreshData, showToast } = useApp();
+  const cloudAI = useCloudAI();
   const compCfg = settings.companionSettings || {};
   const companionId = compCfg.selected || 'luna';
   const companionName =
@@ -292,13 +294,13 @@ export default function Companion() {
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <h1 className="text-lg font-bold text-slate-900 dark:text-white truncate">{companionName}</h1>
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-700 dark:text-purple-300 shrink-0">
+            <h1 className="text-lg font-bold text-slate-900 truncate">{companionName}</h1>
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-700 shrink-0">
               <Bot className="w-3 h-3" aria-hidden="true" />
               AI Companion
             </span>
           </div>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 capitalize">
+          <p className="text-xs text-slate-500 capitalize">
             Status: {avatarState} • Style: {compCfg.style || 'supportive'}
           </p>
         </div>
@@ -308,7 +310,7 @@ export default function Companion() {
             type="button"
             onClick={() => setMoodHistoryOpen(true)}
             aria-label="Mood check-in history"
-            className="p-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
+            className="p-2.5 rounded-2xl bg-white border border-slate-200"
           >
             <History className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -316,7 +318,7 @@ export default function Companion() {
             type="button"
             onClick={() => setCustomModalOpen(true)}
             aria-label="Customize AI Companion"
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-white border border-slate-200 text-xs font-semibold"
           >
             <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
             <span>Customize</span>
@@ -326,11 +328,11 @@ export default function Companion() {
 
       {/* Immersive Avatar Stage */}
       <section
-        className={`rounded-3xl p-5 bg-gradient-to-br ${bgClass} border border-slate-200/70 dark:border-slate-800 shadow-lg flex flex-col items-center text-center space-y-3.5`}
+        className={`rounded-3xl p-5 bg-gradient-to-br ${bgClass} border border-slate-200/70 shadow-lg flex flex-col items-center text-center space-y-3.5`}
       >
-        <div className="w-full flex items-center justify-between text-[11px]">
-          <span className="px-2.5 py-1 rounded-full bg-white/70 dark:bg-slate-900/70 font-semibold backdrop-blur-sm">
-            {aiService.isLocalModelReady() ? 'On-Device Local AI' : 'Built-in Companion Mode'}
+        <div className="w-full flex items-center justify-between text-xs">
+          <span className="px-2.5 py-1 rounded-full bg-white/70 font-semibold backdrop-blur-sm">
+            {aiService.isLocalModelReady() ? 'On-Device Local AI' : cloudAI ? 'Online AI' : 'Built-in Companion Mode'}
           </span>
           <button
             type="button"
@@ -339,7 +341,7 @@ export default function Companion() {
               setWebglFailed(false);
               updateSettings({ companionSettings: { avatarMode: next } });
             }}
-            className="px-2.5 py-1 rounded-full bg-white/70 dark:bg-slate-900/70 font-semibold backdrop-blur-sm"
+            className="px-2.5 py-1 rounded-full bg-white/70 font-semibold backdrop-blur-sm"
           >
             {use3D && !webglFailed ? 'Switch to 2D' : 'Try 3D Avatar'}
           </button>
@@ -372,7 +374,7 @@ export default function Companion() {
         {/* Live Conversation Captions */}
         <div
           aria-live="polite"
-          className="w-full p-3.5 rounded-2xl bg-white/88 dark:bg-slate-900/85 backdrop-blur-md text-slate-900 dark:text-slate-100 text-xs sm:text-sm font-medium shadow-sm leading-relaxed"
+          className="w-full p-3.5 rounded-2xl bg-white/88 backdrop-blur-md text-slate-900 text-xs sm:text-sm font-medium shadow-sm leading-relaxed"
         >
           {liveCaption}
         </div>
@@ -389,29 +391,29 @@ export default function Companion() {
         </div>
 
         {/* Primary Media Controls Bar */}
-        <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+        <div className="w-full grid grid-cols-5 gap-1.5 pt-1">
           <button
             type="button"
             onClick={toggleMic}
             aria-label={listening ? 'Stop microphone' : 'Speak with microphone'}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl text-xs font-bold shadow-sm transition-colors ${
+            className={`flex flex-col items-center justify-center gap-1 py-2.5 px-0 rounded-2xl text-xs font-bold shadow-sm transition-colors ${
               listening
                 ? 'bg-rose-600 text-white animate-pulse'
                 : 'bg-indigo-600 text-white hover:bg-indigo-700'
             }`}
           >
             {listening ? <MicOff className="w-4 h-4" aria-hidden="true" /> : <Mic className="w-4 h-4" aria-hidden="true" />}
-            <span>{listening ? 'Listening...' : 'Mic'}</span>
+            <span>{listening ? 'Stop' : 'Mic'}</span>
           </button>
 
           <button
             type="button"
             onClick={toggleCamera}
             aria-label={cameraEnabled ? 'Disable camera' : 'Enable optional camera'}
-            className={`inline-flex items-center gap-1.5 px-3 py-2.5 rounded-2xl text-xs font-semibold border ${
+            className={`flex flex-col items-center justify-center gap-1 py-2.5 px-0 rounded-2xl text-xs font-semibold border ${
               cameraEnabled
                 ? 'bg-emerald-600 text-white border-emerald-600'
-                : 'bg-white/90 dark:bg-slate-900/90 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700'
+                : 'bg-white/90 text-slate-800 border-slate-200'
             }`}
           >
             {cameraEnabled ? <CameraOff className="w-4 h-4" aria-hidden="true" /> : <Camera className="w-4 h-4" aria-hidden="true" />}
@@ -425,17 +427,17 @@ export default function Companion() {
               setSpeakerEnabled((v) => !v);
             }}
             aria-label={speakerEnabled ? 'Mute speaker' : 'Unmute speaker'}
-            className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-2xl bg-white/90 dark:bg-slate-900/90 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 text-xs font-semibold"
+            className="flex flex-col items-center justify-center gap-1 py-2.5 px-0 rounded-2xl bg-white/90 text-slate-800 border border-slate-200 text-xs font-semibold"
           >
             {speakerEnabled ? <Volume2 className="w-4 h-4 text-indigo-500" aria-hidden="true" /> : <VolumeX className="w-4 h-4 text-slate-400" aria-hidden="true" />}
-            <span>{speakerEnabled ? 'Speaker On' : 'Muted'}</span>
+            <span>{speakerEnabled ? 'Sound' : 'Muted'}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setShowTextChat((v) => !v)}
             aria-label="Toggle text chat"
-            className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-2xl bg-white/90 dark:bg-slate-900/90 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 text-xs font-semibold"
+            className="flex flex-col items-center justify-center gap-1 py-2.5 px-0 rounded-2xl bg-white/90 text-slate-800 border border-slate-200 text-xs font-semibold"
           >
             <MessageSquare className="w-4 h-4" aria-hidden="true" />
             <span>Chat</span>
@@ -445,7 +447,7 @@ export default function Companion() {
             type="button"
             onClick={handleEndConversation}
             aria-label="End conversation"
-            className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-2xl bg-rose-500/15 text-rose-700 dark:text-rose-300 text-xs font-bold"
+            className="flex flex-col items-center justify-center gap-1 py-2.5 px-0 rounded-2xl bg-rose-500/15 text-rose-700 text-xs font-bold"
           >
             <PhoneOff className="w-4 h-4" aria-hidden="true" />
             <span>End</span>
@@ -453,13 +455,19 @@ export default function Companion() {
         </div>
       </section>
 
+      {cloudAI && !aiService.isLocalModelReady() && (
+        <p className="text-center text-xs text-slate-500">
+          Your messages and selected mood are sent to Groq to generate replies. Camera video is never sent.
+        </p>
+      )}
+
       {/* Voluntary Mood Check-In */}
-      <section className="rounded-3xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2.5">
+      <section className="rounded-3xl p-4 bg-white border border-slate-200 shadow-sm space-y-2.5">
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
-            Mood Check-In (Optional)
+          <h2 className="text-xs font-bold uppercase tracking-wide text-slate-600">
+            Mood check-in
           </h2>
-          <span className="text-[11px] text-slate-400">Stored locally only</span>
+          <span className="text-xs text-slate-400">Optional</span>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {MOOD_OPTIONS.map((m) => {
@@ -490,7 +498,7 @@ export default function Companion() {
             key={topic.id}
             type="button"
             onClick={() => sendCompanionMessage(topic.prompt)}
-            className="shrink-0 inline-flex items-center gap-1 px-3 py-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-indigo-600 dark:text-indigo-300"
+            className="shrink-0 inline-flex items-center gap-1 px-3 py-2 rounded-2xl bg-white border border-slate-200 text-xs font-semibold text-indigo-600"
           >
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
             {topic.label}
@@ -502,7 +510,7 @@ export default function Companion() {
       {showTextChat && (
         <section className="space-y-2.5">
           {messages.length > 0 && (
-            <div className="rounded-3xl p-3.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2 max-h-60 overflow-y-auto">
+            <div className="rounded-3xl p-3.5 bg-white border border-slate-200 space-y-2 max-h-60 overflow-y-auto">
               {messages.map((m) => (
                 <div
                   key={m.id}
@@ -512,7 +520,7 @@ export default function Companion() {
                     className={`max-w-[85%] px-3.5 py-2 rounded-2xl text-xs leading-relaxed ${
                       m.role === 'user'
                         ? 'bg-indigo-600 text-white'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100'
+                        : 'bg-slate-100 text-slate-900'
                     }`}
                   >
                     {m.text}
@@ -528,7 +536,7 @@ export default function Companion() {
               e.preventDefault();
               sendCompanionMessage();
             }}
-            className="rounded-3xl p-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-end gap-2"
+            className="rounded-3xl p-2 bg-white border border-slate-200 shadow-sm flex items-end gap-2"
           >
             <label htmlFor="companion-input" className="visually-hidden">
               Message {companionName}
@@ -555,7 +563,7 @@ export default function Companion() {
       )}
 
       {/* Healthy Boundaries Note */}
-      <p className="text-[11px] text-center text-slate-500 dark:text-slate-400 px-3">
+      <p className="text-xs text-center text-slate-500 px-3">
         {companionName} is a supportive AI study companion—not a therapist or substitute for real friends, family, or professional care.
       </p>
 
@@ -567,7 +575,7 @@ export default function Companion() {
         onClose={() => setCustomModalOpen(false)}
         className="w-full"
       >
-        <div className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+        <div className="bg-white text-slate-900 rounded-3xl p-5 shadow-2xl border border-slate-200 space-y-4">
           <div className="flex items-center justify-between">
             <h1 id={customTitleId} className="text-base font-bold">
               Customize AI Companion
@@ -589,13 +597,13 @@ export default function Companion() {
                 className={`p-2.5 rounded-2xl border flex items-center gap-2 text-left ${
                   companionId === c.id
                     ? 'border-indigo-600 bg-indigo-500/10'
-                    : 'border-slate-200 dark:border-slate-700'
+                    : 'border-slate-200'
                 }`}
               >
                 <img src={c.img} alt={c.defaultName} className="w-9 h-9 rounded-xl" />
                 <div>
                   <p className="text-xs font-bold">{c.defaultName}</p>
-                  <p className="text-[10px] text-slate-500">{c.sub}</p>
+                  <p className="text-[11px] text-slate-500">{c.sub}</p>
                 </div>
               </button>
             ))}
@@ -615,7 +623,7 @@ export default function Companion() {
                     companionId === 'alex' ? { alexName: e.target.value } : { lunaName: e.target.value }
                 })
               }
-              className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold"
+              className="w-full px-3 py-2 rounded-xl bg-slate-100 text-xs font-semibold"
             />
           </div>
 
@@ -628,7 +636,7 @@ export default function Companion() {
                 id="comp-style"
                 value={compCfg.style || 'supportive'}
                 onChange={(e) => updateSettings({ companionSettings: { style: e.target.value } })}
-                className="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs"
+                className="w-full px-2.5 py-2 rounded-xl bg-slate-100 text-xs"
               >
                 <option value="supportive">Supportive</option>
                 <option value="motivational">Motivational</option>
@@ -645,10 +653,10 @@ export default function Companion() {
                 id="comp-bg"
                 value={compCfg.background || 'aurora'}
                 onChange={(e) => updateSettings({ companionSettings: { background: e.target.value } })}
-                className="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs"
+                className="w-full px-2.5 py-2 rounded-xl bg-slate-100 text-xs"
               >
                 <option value="aurora">Aurora Indigo</option>
-                <option value="midnight">Midnight Focus</option>
+                <option value="midnight">Sky Focus</option>
                 <option value="sunset">Warm Sunset</option>
                 <option value="forest">Calm Forest</option>
               </select>
@@ -664,7 +672,7 @@ export default function Companion() {
                 id="comp-lang"
                 value={lang}
                 onChange={(e) => updateSettings({ companionSettings: { language: e.target.value } })}
-                className="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs"
+                className="w-full px-2.5 py-2 rounded-xl bg-slate-100 text-xs"
               >
                 {BRAND.languages.map((l) => (
                   <option key={l.code} value={l.code}>
@@ -682,7 +690,7 @@ export default function Companion() {
                 id="comp-voice"
                 value={compCfg.voiceURI || ''}
                 onChange={(e) => updateSettings({ companionSettings: { voiceURI: e.target.value } })}
-                className="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs"
+                className="w-full px-2.5 py-2 rounded-xl bg-slate-100 text-xs"
               >
                 <option value="">Auto Friendly Voice</option>
                 {voices.slice(0, 20).map((v) => (
@@ -720,7 +728,7 @@ export default function Companion() {
         onClose={() => setMoodHistoryOpen(false)}
         className="w-full"
       >
-        <div className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+        <div className="bg-white text-slate-900 rounded-3xl p-5 shadow-2xl border border-slate-200 space-y-3">
           <div className="flex items-center justify-between">
             <h1 id={moodTitleId} className="text-base font-bold">
               Mood Check-In History
@@ -736,11 +744,11 @@ export default function Companion() {
               {moodHistory.map((item) => (
                 <div
                   key={item.id}
-                  className="p-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-between text-xs"
+                  className="p-2.5 rounded-2xl bg-slate-100 flex items-center justify-between text-xs"
                 >
                   <div>
                     <span className="font-bold capitalize">{item.label}</span>
-                    <span className="text-[10px] text-slate-500 ml-2">{formatShortDate(item.timestamp)}</span>
+                    <span className="text-[11px] text-slate-500 ml-2">{formatShortDate(item.timestamp)}</span>
                   </div>
                   <button
                     type="button"

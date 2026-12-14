@@ -52,7 +52,7 @@ export function TeachingPointer({ containerRef, targetRef, active, styleType = '
       {styleType === 'glow' && (
         <div className="relative flex items-center justify-center w-6 h-6 -translate-x-2">
           <span className="absolute inset-0 rounded-full bg-indigo-500/45 animate-ping" />
-          <span className="w-3.5 h-3.5 rounded-full bg-gradient-to-tr from-indigo-600 to-purple-500 shadow-[0_0_14px_rgba(99,102,241,0.9)] border border-white" />
+          <span className="w-3.5 h-3.5 rounded-full bg-indigo-600 shadow-[0_0_14px_rgba(99,102,241,0.9)] border border-white" />
         </div>
       )}
 
@@ -70,7 +70,7 @@ export function TeachingPointer({ containerRef, targetRef, active, styleType = '
       )}
 
       {(styleType === 'arrow' || !['glow', 'laser', 'hand'].includes(styleType)) && (
-        <div className="w-7 h-7 -translate-x-2 rounded-full bg-gradient-to-br from-indigo-600 to-purple-600 text-white shadow-lg flex items-center justify-center border-2 border-white dark:border-slate-900">
+        <div className="w-7 h-7 -translate-x-2 rounded-full bg-indigo-600 text-white shadow-lg flex items-center justify-center border-2 border-white">
           <MousePointer2 className="w-3.5 h-3.5 rotate-90" />
         </div>
       )}

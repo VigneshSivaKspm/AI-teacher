@@ -135,9 +135,52 @@ class AIService {
     return Boolean(this.engine && this.loadedModelId);
   }
 
+  checkCloud() {
+    this.cloudCheck ??= fetch('/api/chat')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => Boolean(data?.available))
+      .catch(() => {
+        this.cloudCheck = null;
+        return false;
+      });
+    return this.cloudCheck;
+  }
+
+  /** Returns { text, model }, or null so callers can fall back to built-in content. */
+  async askCloud({ history, ...payload }) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return null;
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...payload,
+          history: history.slice(-6).map((m) => ({ role: m.role, content: String(m.text).slice(0, 2000) }))
+        }),
+        signal: AbortSignal.timeout(45000)
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      return data?.text ? data : null;
+    } catch {
+      return null;
+    }
+  }
+
   async askTeacher({ question, mode = 'detailed', subjectFilter = 'All', language = 'en', history = [] }) {
     const cleanQ = String(question || '').trim();
     const matchedLesson = findBestMatchingLesson(cleanQ);
+    const lessonLinks = {
+      matchedLessonId: matchedLesson?.id || null,
+      matchedLessonTitle: matchedLesson?.title || null,
+      suggestedFollowUps: matchedLesson
+        ? [
+            `Give me an example of ${matchedLesson.title}`,
+            `What are the exam tips for ${matchedLesson.title}?`,
+            `Start interactive lesson for ${matchedLesson.title}`
+          ]
+        : ['Give me a real-world example', 'Quiz me with a practice question', 'Summarize in 3 bullets']
+    };
 
     // 1. If user has downloaded & enabled Local On-Device AI, use it!
     if (this.engine && this.loadedModelId) {
@@ -171,20 +214,24 @@ class AIService {
             modelId: this.loadedModelId,
             mode,
             text: content,
-            matchedLessonId: matchedLesson?.id || null,
-            matchedLessonTitle: matchedLesson?.title || null,
-            suggestedFollowUps: matchedLesson
-              ? [
-                  `Give me an example of ${matchedLesson.title}`,
-                  `What are the exam tips for ${matchedLesson.title}?`,
-                  `Start interactive lesson for ${matchedLesson.title}`
-                ]
-              : ['Give me a real-world example', 'Quiz me with a practice question', 'Summarize in 3 bullets']
+            ...lessonLinks
           };
         }
       } catch {
-        // Fall through cleanly to built-in educational KB if inference fails
+        // Fall through to online AI, then the built-in knowledge base
       }
+    }
+
+    const cloud = await this.askCloud({
+      kind: 'teacher',
+      message: cleanQ,
+      mode,
+      subject: subjectFilter,
+      language,
+      history
+    });
+    if (cloud) {
+      return { source: 'cloud-ai', modelId: cloud.model, mode, text: cloud.text, ...lessonLinks };
     }
 
     // 2. Built-in Educational Knowledge Base fallback (honest, accurate, never hallucinated)
@@ -216,9 +263,9 @@ class AIService {
       mode,
       unsupported: true,
       text:
-        `I'm currently running in **Built-in Educational Knowledge Base** mode, and I don't have a verified built-in lesson matching **"${cleanQ}"**.\n\n` +
+        `The online AI isn't reachable right now, and I don't have a built-in lesson matching **"${cleanQ}"**.\n\n` +
         `To stay accurate and avoid making up facts, here are verified built-in lessons you can explore right away:\n${suggestionList}\n\n` +
-        `> **Tip:** If your device supports WebGPU, you can tap **Local AI Model** above to enable on-device conversational answers for open-ended questions.`,
+        `> **Tip:** Check your internet connection and ask again. On devices with WebGPU, **Local AI** above also works offline.`,
       matchedLessonId: null,
       suggestedFollowUps: [
         'Explain Photosynthesis',
@@ -311,8 +358,21 @@ class AIService {
           };
         }
       } catch {
-        // Fallback to built-in companion responses
+        // Fall through to online AI, then built-in companion responses
       }
+    }
+
+    const cloud = await this.askCloud({
+      kind: 'companion',
+      message: cleanMsg,
+      mood,
+      companionName,
+      style,
+      language,
+      history
+    });
+    if (cloud) {
+      return { text: cloud.text, source: 'cloud-ai', modelId: cloud.model };
     }
 
     return {

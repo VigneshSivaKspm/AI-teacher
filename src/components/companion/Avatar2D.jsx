@@ -63,7 +63,7 @@ export function Avatar2D({ companionId = 'luna', state = 'idle', mood = 'neutral
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: [0, -4, 0] }}
           transition={{ duration: 1.4, repeat: Infinity }}
-          className="absolute -top-2 right-2 z-10 px-2.5 py-1.5 rounded-2xl bg-white/95 dark:bg-slate-800 shadow-lg border border-indigo-500/20 flex items-center gap-1"
+          className="absolute -top-2 right-2 z-10 px-2.5 py-1.5 rounded-2xl bg-white/95 shadow-lg border border-indigo-500/20 flex items-center gap-1"
         >
           <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-bounce" />
           <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-bounce [animation-delay:0.15s]" />
@@ -74,7 +74,7 @@ export function Avatar2D({ companionId = 'luna', state = 'idle', mood = 'neutral
       <motion.div
         animate={{ scaleY: [1, 1.02, 1], y: [0, -2, 0] }}
         transition={{ duration: 3.6, repeat: Infinity, ease: 'easeInOut' }}
-        className="relative w-40 h-40 rounded-full overflow-hidden shadow-2xl border-4 border-white/75 dark:border-slate-700/80 bg-gradient-to-br from-indigo-100 via-blue-50 to-purple-100 dark:from-slate-800 dark:via-indigo-950 dark:to-purple-950"
+        className="relative w-40 h-40 rounded-full overflow-hidden shadow-2xl border-4 border-white/75 bg-gradient-to-br from-indigo-100 via-blue-50 to-purple-100"
       >
         <svg
           role="img"

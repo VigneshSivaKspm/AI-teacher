@@ -18,18 +18,18 @@ export function getLocalDateKey(date = new Date()) {
 
 export function getPerformanceInfo(percentage) {
   if (percentage >= 90) {
-    return { label: 'Outstanding', badgeColor: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' };
+    return { label: 'Outstanding', badgeColor: 'bg-emerald-500/15 text-emerald-700' };
   }
   if (percentage >= 80) {
-    return { label: 'Very Good', badgeColor: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300' };
+    return { label: 'Very Good', badgeColor: 'bg-indigo-500/15 text-indigo-700' };
   }
   if (percentage >= 60) {
-    return { label: 'Good', badgeColor: 'bg-blue-500/15 text-blue-700 dark:text-blue-300' };
+    return { label: 'Good', badgeColor: 'bg-blue-500/15 text-blue-700' };
   }
   if (percentage >= 40) {
-    return { label: 'Needs Revision', badgeColor: 'bg-amber-500/15 text-amber-700 dark:text-amber-300' };
+    return { label: 'Needs Revision', badgeColor: 'bg-amber-500/15 text-amber-700' };
   }
-  return { label: 'Keep Practicing', badgeColor: 'bg-rose-500/15 text-rose-700 dark:text-rose-300' };
+  return { label: 'Keep Practicing', badgeColor: 'bg-rose-500/15 text-rose-700' };
 }
 
 export function formatShortDate(isoOrMs) {

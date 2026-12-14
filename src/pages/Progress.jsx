@@ -20,8 +20,8 @@ export default function Progress() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-lg font-bold text-slate-900 dark:text-white">Learning Progress</h1>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <h1 className="text-lg font-bold text-slate-900">Learning Progress</h1>
+        <p className="text-xs text-slate-500">
           Real analytics computed directly from your local study sessions and tests
         </p>
       </div>
@@ -33,13 +33,13 @@ export default function Progress() {
           return (
             <div
               key={item.label}
-              className="rounded-3xl p-3.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm"
+              className="rounded-3xl p-3.5 bg-white border border-slate-200 shadow-sm"
             >
               <div className={`flex items-center gap-1.5 text-xs font-semibold ${item.tone}`}>
                 <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span className="truncate">{item.label}</span>
               </div>
-              <p className="text-lg font-extrabold text-slate-900 dark:text-white mt-1">{item.value}</p>
+              <p className="text-lg font-extrabold text-slate-900 mt-1">{item.value}</p>
             </div>
           );
         })}
@@ -47,8 +47,8 @@ export default function Progress() {
 
       {/* Strong & Weak Subjects */}
       <section className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div className="rounded-3xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-          <h2 className="text-xs font-bold uppercase tracking-wide text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 mb-2">
+        <div className="rounded-3xl p-4 bg-white border border-slate-200 shadow-sm">
+          <h2 className="text-xs font-bold uppercase tracking-wide text-emerald-600 flex items-center gap-1.5 mb-2">
             <TrendingUp className="w-4 h-4" aria-hidden="true" />
             Strong Subjects (75%+)
           </h2>
@@ -57,7 +57,7 @@ export default function Progress() {
           ) : (
             <div className="flex flex-wrap gap-1.5">
               {metrics.strongSubjects.map((s) => (
-                <span key={s} className="text-xs font-semibold px-2.5 py-1 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                <span key={s} className="text-xs font-semibold px-2.5 py-1 rounded-xl bg-emerald-500/15 text-emerald-700">
                   {s}
                 </span>
               ))}
@@ -65,8 +65,8 @@ export default function Progress() {
           )}
         </div>
 
-        <div className="rounded-3xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-          <h2 className="text-xs font-bold uppercase tracking-wide text-amber-600 dark:text-amber-400 flex items-center gap-1.5 mb-2">
+        <div className="rounded-3xl p-4 bg-white border border-slate-200 shadow-sm">
+          <h2 className="text-xs font-bold uppercase tracking-wide text-amber-600 flex items-center gap-1.5 mb-2">
             <TrendingDown className="w-4 h-4" aria-hidden="true" />
             Focus Needed (&lt;60%)
           </h2>
@@ -75,7 +75,7 @@ export default function Progress() {
           ) : (
             <div className="flex flex-wrap gap-1.5">
               {metrics.weakSubjects.map((s) => (
-                <span key={s} className="text-xs font-semibold px-2.5 py-1 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                <span key={s} className="text-xs font-semibold px-2.5 py-1 rounded-xl bg-amber-500/15 text-amber-700">
                   {s}
                 </span>
               ))}
@@ -85,22 +85,22 @@ export default function Progress() {
       </section>
 
       {/* Personalized Recommendations */}
-      <section className="rounded-3xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2.5">
-        <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+      <section className="rounded-3xl p-4 bg-white border border-slate-200 shadow-sm space-y-2.5">
+        <h2 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
           <Sparkles className="w-4 h-4 text-purple-500" aria-hidden="true" />
           Personalized Study Recommendations
         </h2>
         {recommendations.map((rec) => (
           <div
             key={rec.id}
-            className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60 flex items-center justify-between gap-3"
+            className="p-3 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-3"
           >
             <div className="min-w-0">
-              <span className="text-[10px] font-bold uppercase text-indigo-600 dark:text-indigo-300">
+              <span className="text-[11px] font-bold uppercase text-indigo-600">
                 {rec.badge} • {rec.subject}
               </span>
-              <h3 className="text-xs font-bold text-slate-900 dark:text-white truncate">{rec.title}</h3>
-              <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">{rec.reason}</p>
+              <h3 className="text-xs font-bold text-slate-900 truncate">{rec.title}</h3>
+              <p className="text-xs text-slate-600 mt-0.5">{rec.reason}</p>
             </div>
             <button
               type="button"
@@ -109,7 +109,7 @@ export default function Progress() {
               }
               className="shrink-0 px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold"
             >
-              Start Learning
+              Start
             </button>
           </div>
         ))}
@@ -120,23 +120,23 @@ export default function Progress() {
 
       {/* Recent Test History */}
       {testResults.length > 0 && (
-        <section className="rounded-3xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2.5">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white">Recent Tests</h2>
+        <section className="rounded-3xl p-4 bg-white border border-slate-200 shadow-sm space-y-2.5">
+          <h2 className="text-sm font-bold text-slate-900">Recent Tests</h2>
           <div className="space-y-2">
             {testResults.slice(0, 6).map((res) => (
               <button
                 key={res.id}
                 type="button"
                 onClick={() => navigate(`/results/${res.id}`)}
-                className="w-full text-left p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 hover:bg-indigo-500/10 flex items-center justify-between gap-2"
+                className="w-full text-left p-3 rounded-2xl bg-slate-50 hover:bg-indigo-500/10 flex items-center justify-between gap-2"
               >
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-slate-900 dark:text-white truncate">{res.lessonTitle}</p>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs font-bold text-slate-900 truncate">{res.lessonTitle}</p>
+                  <p className="text-xs text-slate-500">
                     {res.subject} • {res.obtainedMarks}/{res.totalMarks} • {formatShortDate(res.completedAt)}
                   </p>
                 </div>
-                <span className="text-sm font-extrabold text-indigo-600 dark:text-indigo-400 shrink-0">
+                <span className="text-sm font-extrabold text-indigo-600 shrink-0">
                   {res.percentage}%
                 </span>
               </button>

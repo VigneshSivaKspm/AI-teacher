@@ -3,11 +3,8 @@ import {
   Check,
   Download,
   HardDrive,
-  Monitor,
-  Moon,
   RotateCcw,
   Smartphone,
-  Sun,
   Trash2,
   Upload
 } from 'lucide-react';
@@ -118,17 +115,17 @@ export default function Profile() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-lg font-bold text-slate-900 dark:text-white">Profile &amp; Settings</h1>
-        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-indigo-700 dark:text-indigo-300 bg-indigo-500/10 px-3 py-1.5 rounded-xl">
+        <h1 className="text-lg font-bold text-slate-900">Profile &amp; Settings</h1>
+        <div className="mt-1 flex items-center gap-1.5 text-xs text-indigo-700 bg-indigo-500/10 px-3 py-1.5 rounded-xl">
           <HardDrive className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <span>{t(profile.language || 'en', 'localDeviceNotice')}</span>
         </div>
       </div>
 
       {/* User Identity Card */}
-      <section className="rounded-3xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+      <section className="rounded-3xl p-4 bg-white border border-slate-200 shadow-sm space-y-4">
         <div className="flex items-center gap-3.5">
-          <div className="w-16 h-16 rounded-3xl bg-gradient-to-br from-indigo-600 to-purple-600 text-white flex items-center justify-center text-3xl overflow-hidden shrink-0 shadow-md">
+          <div className="w-16 h-16 rounded-3xl bg-indigo-600 text-white flex items-center justify-center text-3xl overflow-hidden shrink-0 shadow-md">
             {profile.avatarImage ? (
               <img src={profile.avatarImage} alt={profile.name || 'Profile'} className="w-full h-full object-cover" />
             ) : (
@@ -136,7 +133,7 @@ export default function Profile() {
             )}
           </div>
           <div className="min-w-0 flex-1 space-y-1.5">
-            <label htmlFor="profile-name" className="block text-[11px] font-semibold text-slate-500">
+            <label htmlFor="profile-name" className="block text-xs font-semibold text-slate-500">
               Your Name
             </label>
             <input
@@ -145,7 +142,7 @@ export default function Profile() {
               value={profile.name}
               onChange={(e) => updateProfile({ name: e.target.value })}
               placeholder="Enter your name"
-              className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-white outline-none"
+              className="w-full px-3 py-2 rounded-xl bg-slate-100 text-sm font-semibold text-slate-900 outline-none"
             />
           </div>
         </div>
@@ -157,16 +154,16 @@ export default function Profile() {
               key={em}
               type="button"
               onClick={() => updateProfile({ avatar: em, avatarImage: '' })}
-              className={`w-9 h-9 rounded-xl text-lg flex items-center justify-center ${
+              className={`w-11 h-11 rounded-xl text-lg flex items-center justify-center ${
                 !profile.avatarImage && profile.avatar === em
                   ? 'bg-indigo-600 text-white shadow'
-                  : 'bg-slate-100 dark:bg-slate-800'
+                  : 'bg-slate-100'
               }`}
             >
               {em}
             </button>
           ))}
-          <label className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold cursor-pointer">
+          <label className="px-3 py-2 rounded-xl bg-slate-100 text-xs font-semibold cursor-pointer">
             Upload Photo
             <input type="file" accept="image/*" onChange={handleAvatarUpload} className="sr-only" />
           </label>
@@ -181,7 +178,7 @@ export default function Profile() {
               id="prof-edu"
               value={profile.educationLevel}
               onChange={(e) => updateProfile({ educationLevel: e.target.value })}
-              className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-medium"
+              className="w-full px-3 py-2 rounded-xl bg-slate-100 text-xs font-medium"
             >
               {BRAND.educationLevels.map((lvl) => (
                 <option key={lvl} value={lvl}>
@@ -202,7 +199,7 @@ export default function Profile() {
                 updateProfile({ language: e.target.value });
                 updateSettings({ companionSettings: { language: e.target.value } });
               }}
-              className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-medium"
+              className="w-full px-3 py-2 rounded-xl bg-slate-100 text-xs font-medium"
             >
               {BRAND.languages.map((l) => (
                 <option key={l.code} value={l.code}>
@@ -223,10 +220,10 @@ export default function Profile() {
                   key={subj}
                   type="button"
                   onClick={() => toggleSubject(subj)}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-medium ${
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium ${
                     active
                       ? 'bg-indigo-600 text-white'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                      : 'bg-slate-100 text-slate-700'
                   }`}
                 >
                   {active && <Check className="w-3 h-3" aria-hidden="true" />}
@@ -239,40 +236,10 @@ export default function Profile() {
       </section>
 
       {/* Appearance & Learning Preferences */}
-      <section className="rounded-3xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-        <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+      <section className="rounded-3xl p-4 bg-white border border-slate-200 shadow-sm space-y-4">
+        <h2 className="text-sm font-bold text-slate-900">
           Appearance, Voice &amp; Teaching
         </h2>
-
-        {/* Theme Tri-State */}
-        <div>
-          <span className="block text-xs font-semibold mb-1.5">Theme Mode</span>
-          <div className="grid grid-cols-3 gap-2">
-            {[
-              { id: 'system', label: 'System', icon: Monitor },
-              { id: 'light', label: 'Light', icon: Sun },
-              { id: 'dark', label: 'Dark', icon: Moon }
-            ].map((item) => {
-              const Icon = item.icon;
-              const active = settings.theme === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => updateSettings({ theme: item.id })}
-                  className={`flex items-center justify-center gap-1.5 py-2.5 rounded-2xl text-xs font-semibold border ${
-                    active
-                      ? 'bg-indigo-600 text-white border-indigo-600'
-                      : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-                  {item.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
 
         {/* Font Size & Pointer Style */}
         <div className="grid grid-cols-1 xs:grid-cols-2 gap-3">
@@ -284,7 +251,7 @@ export default function Profile() {
               id="prof-font"
               value={settings.fontSize}
               onChange={(e) => updateSettings({ fontSize: e.target.value })}
-              className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-medium"
+              className="w-full px-3 py-2 rounded-xl bg-slate-100 text-xs font-medium"
             >
               <option value="small">Compact</option>
               <option value="medium">Standard</option>
@@ -300,7 +267,7 @@ export default function Profile() {
               id="prof-pointer"
               value={settings.pointerStyle}
               onChange={(e) => updateSettings({ pointerStyle: e.target.value })}
-              className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-medium"
+              className="w-full px-3 py-2 rounded-xl bg-slate-100 text-xs font-medium"
             >
               <option value="arrow">Arrow Pointer</option>
               <option value="glow">Glowing Pointer</option>
@@ -320,7 +287,7 @@ export default function Profile() {
               id="prof-voice"
               value={settings.teacherVoiceURI}
               onChange={(e) => updateSettings({ teacherVoiceURI: e.target.value })}
-              className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-medium"
+              className="w-full px-3 py-2 rounded-xl bg-slate-100 text-xs font-medium"
             >
               <option value="">System Default Voice</option>
               {voices.slice(0, 30).map((v) => (
@@ -362,7 +329,7 @@ export default function Profile() {
               step="5"
               value={settings.dailyGoalMinutes}
               onChange={(e) => updateSettings({ dailyGoalMinutes: Number(e.target.value) || 20 })}
-              className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-medium"
+              className="w-full px-3 py-2 rounded-xl bg-slate-100 text-xs font-medium"
             />
           </div>
 
@@ -377,7 +344,7 @@ export default function Profile() {
                 updateProfile({ preferredCompanion: e.target.value });
                 updateSettings({ companionSettings: { selected: e.target.value } });
               }}
-              className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-medium"
+              className="w-full px-3 py-2 rounded-xl bg-slate-100 text-xs font-medium"
             >
               <option value="luna">{settings.companionSettings?.lunaName || 'Luna'} (Female AI)</option>
               <option value="alex">{settings.companionSettings?.alexName || 'Alex'} (Male AI)</option>
@@ -387,8 +354,8 @@ export default function Profile() {
       </section>
 
       {/* PWA Install & Local Backup */}
-      <section className="rounded-3xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
-        <h2 className="text-sm font-bold text-slate-900 dark:text-white">App &amp; Local Data</h2>
+      <section className="rounded-3xl p-4 bg-white border border-slate-200 shadow-sm space-y-3">
+        <h2 className="text-sm font-bold text-slate-900">App &amp; Local Data</h2>
 
         <div className="grid grid-cols-1 xs:grid-cols-2 gap-2.5">
           <button
@@ -404,7 +371,7 @@ export default function Profile() {
           <button
             type="button"
             onClick={handleExport}
-            className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold"
+            className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl bg-slate-100 text-xs font-semibold"
           >
             <Download className="w-4 h-4" aria-hidden="true" />
             Export Data
@@ -413,7 +380,7 @@ export default function Profile() {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold"
+            className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl bg-slate-100 text-xs font-semibold"
           >
             <Upload className="w-4 h-4" aria-hidden="true" />
             Import Backup
@@ -427,11 +394,11 @@ export default function Profile() {
           />
         </div>
 
-        <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
+        <div className="pt-2 border-t border-slate-200 space-y-2">
           <button
             type="button"
             onClick={() => setConfirmAction('learning')}
-            className="w-full inline-flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-amber-500/10 text-amber-800 dark:text-amber-300 text-xs font-semibold"
+            className="w-full inline-flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-amber-500/10 text-amber-800 text-xs font-semibold"
           >
             <span>Clear Learning History (Lessons &amp; Tests)</span>
             <Trash2 className="w-4 h-4" aria-hidden="true" />
@@ -439,7 +406,7 @@ export default function Profile() {
           <button
             type="button"
             onClick={() => setConfirmAction('companion')}
-            className="w-full inline-flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-amber-500/10 text-amber-800 dark:text-amber-300 text-xs font-semibold"
+            className="w-full inline-flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-amber-500/10 text-amber-800 text-xs font-semibold"
           >
             <span>Clear Companion Chat &amp; Mood History</span>
             <Trash2 className="w-4 h-4" aria-hidden="true" />
@@ -447,7 +414,7 @@ export default function Profile() {
           <button
             type="button"
             onClick={() => setConfirmAction('reset')}
-            className="w-full inline-flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-rose-500/12 text-rose-700 dark:text-rose-300 text-xs font-semibold"
+            className="w-full inline-flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-rose-500/12 text-rose-700 text-xs font-semibold"
           >
             <span>Reset Entire Application</span>
             <RotateCcw className="w-4 h-4" aria-hidden="true" />

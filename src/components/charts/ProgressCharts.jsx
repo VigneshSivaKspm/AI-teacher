@@ -33,11 +33,11 @@ export function ProgressCharts({ testResults, metrics }) {
   return (
     <div className="space-y-4">
       {/* 1. Weekly Learning Activity */}
-      <section className="rounded-3xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-        <h2 className="text-sm font-bold text-slate-900 dark:text-white mb-1">
+      <section className="rounded-3xl p-4 bg-white border border-slate-200 shadow-sm">
+        <h2 className="text-sm font-bold text-slate-900 mb-1">
           Weekly Learning Activity (Minutes)
         </h2>
-        <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-3">
+        <p className="text-xs text-slate-500 mb-3">
           Calculated from your actual lesson &amp; quiz sessions over the last 7 days
         </p>
         <div className="w-full h-48">
@@ -60,11 +60,11 @@ export function ProgressCharts({ testResults, metrics }) {
       </section>
 
       {/* 2. Score Improvement Line Chart */}
-      <section className="rounded-3xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-        <h2 className="text-sm font-bold text-slate-900 dark:text-white mb-1">
+      <section className="rounded-3xl p-4 bg-white border border-slate-200 shadow-sm">
+        <h2 className="text-sm font-bold text-slate-900 mb-1">
           Score Improvement Trend
         </h2>
-        <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-3">
+        <p className="text-xs text-slate-500 mb-3">
           Percentage scored across completed tests
         </p>
         {scoreTrend.length === 0 ? (
@@ -97,11 +97,11 @@ export function ProgressCharts({ testResults, metrics }) {
       </section>
 
       {/* 3. Subject Performance Bar Chart */}
-      <section className="rounded-3xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-        <h2 className="text-sm font-bold text-slate-900 dark:text-white mb-1">
+      <section className="rounded-3xl p-4 bg-white border border-slate-200 shadow-sm">
+        <h2 className="text-sm font-bold text-slate-900 mb-1">
           Subject Performance (%)
         </h2>
-        <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-3">
+        <p className="text-xs text-slate-500 mb-3">
           Average score grouped by subject
         </p>
         {metrics.subjectPerformance.length === 0 ? (
@@ -124,11 +124,11 @@ export function ProgressCharts({ testResults, metrics }) {
       </section>
 
       {/* 4. Correct vs Incorrect Pie Chart */}
-      <section className="rounded-3xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-        <h2 className="text-sm font-bold text-slate-900 dark:text-white mb-1">
+      <section className="rounded-3xl p-4 bg-white border border-slate-200 shadow-sm">
+        <h2 className="text-sm font-bold text-slate-900 mb-1">
           Answer Accuracy Breakdown
         </h2>
-        <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-3">
+        <p className="text-xs text-slate-500 mb-3">
           Correct vs incorrect vs unanswered questions
         </p>
         {accuracyData.length === 0 ? (
@@ -162,8 +162,8 @@ export function ProgressCharts({ testResults, metrics }) {
               {accuracyData.map((entry) => (
                 <div key={entry.name} className="flex items-center gap-2 text-xs">
                   <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: entry.color }} />
-                  <span className="font-semibold text-slate-800 dark:text-slate-200">{entry.name}:</span>
-                  <span className="text-slate-600 dark:text-slate-400">{entry.value}</span>
+                  <span className="font-semibold text-slate-800">{entry.name}:</span>
+                  <span className="text-slate-600">{entry.value}</span>
                 </div>
               ))}
             </div>

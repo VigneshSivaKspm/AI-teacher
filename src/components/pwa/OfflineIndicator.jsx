@@ -17,7 +17,7 @@ export function OfflineIndicator() {
       {!isOnline && (
         <div
           role="status"
-          className="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-800 dark:text-amber-200 text-xs font-medium"
+          className="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-800 text-xs font-medium"
         >
           <WifiOff className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{t(profile.language || 'en', 'offlineNotice')}</span>

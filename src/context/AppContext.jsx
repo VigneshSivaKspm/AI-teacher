@@ -1,7 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   applyFontSizeToDOM,
-  applyThemeToDOM,
   dbDelete,
   dbGetAll,
   dbPut,
@@ -57,34 +56,10 @@ export function AppProvider({ children }) {
 
   useEffect(() => {
     initSchemaCheck();
-    applyThemeToDOM(settings.theme);
     applyFontSizeToDOM(settings.fontSize);
     document.documentElement.lang = profile.language || 'en';
     refreshData();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // React to OS theme changes & cross-tab storage updates
-  useEffect(() => {
-    const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
-    const handleOSChange = () => {
-      if (settings.theme === 'system') {
-        applyThemeToDOM('system');
-      }
-    };
-    const handleStorage = (e) => {
-      if (e.key === 'color-scheme') {
-        const nextSettings = getAppSettings();
-        setSettings(nextSettings);
-        applyThemeToDOM(nextSettings.theme);
-      }
-    };
-    mq?.addEventListener?.('change', handleOSChange);
-    window.addEventListener('storage', handleStorage);
-    return () => {
-      mq?.removeEventListener?.('change', handleOSChange);
-      window.removeEventListener('storage', handleStorage);
-    };
-  }, [settings.theme]);
 
   const updateProfile = useCallback((partial) => {
     const next = saveUserProfile(partial);
@@ -98,7 +73,6 @@ export function AppProvider({ children }) {
   const updateSettings = useCallback((partial) => {
     const next = saveAppSettings(partial);
     setSettings(next);
-    applyThemeToDOM(next.theme);
     applyFontSizeToDOM(next.fontSize);
     return next;
   }, []);

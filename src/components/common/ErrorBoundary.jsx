@@ -26,14 +26,14 @@ export class ErrorBoundary extends React.Component {
         return this.props.fallback;
       }
       return (
-        <div className="min-h-[40dvh] flex flex-col items-center justify-center p-6 text-center rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm m-4">
-          <div className="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-3">
+        <div className="min-h-[40dvh] flex flex-col items-center justify-center p-6 text-center rounded-3xl bg-white border border-slate-200 shadow-sm m-4">
+          <div className="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-600 flex items-center justify-center mb-3">
             <AlertTriangle className="w-6 h-6" aria-hidden="true" />
           </div>
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-white mb-1">
+          <h2 className="text-lg font-semibold text-slate-900 mb-1">
             Something went wrong
           </h2>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mb-4 max-w-xs">
+          <p className="text-sm text-slate-600 mb-4 max-w-xs">
             {this.state.message}
           </p>
           <button

@@ -155,7 +155,7 @@ export default function Avatar3D({ companionId = 'luna', state = 'idle', onError
     <div
       ref={mountRef}
       aria-label="Interactive 3D AI Companion Avatar"
-      className="w-[184px] h-[184px] rounded-full overflow-hidden shadow-2xl border-4 border-white/75 dark:border-slate-700/80 bg-gradient-to-br from-indigo-500/20 via-blue-500/15 to-purple-500/25 flex items-center justify-center"
+      className="w-[184px] h-[184px] rounded-full overflow-hidden shadow-2xl border-4 border-white/75 bg-gradient-to-br from-indigo-500/20 via-blue-500/15 to-purple-500/25 flex items-center justify-center"
     />
   );
 }

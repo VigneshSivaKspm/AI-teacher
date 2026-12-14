@@ -1,11 +1,11 @@
 export const MOOD_OPTIONS = [
-  { id: 'happy', label: 'Happy', emoji: '😊', color: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' },
-  { id: 'excited', label: 'Excited', emoji: '🤩', color: 'bg-amber-500/15 text-amber-700 dark:text-amber-300' },
-  { id: 'calm', label: 'Calm', emoji: '😌', color: 'bg-sky-500/15 text-sky-700 dark:text-sky-300' },
-  { id: 'neutral', label: 'Neutral', emoji: '🙂', color: 'bg-slate-500/15 text-slate-700 dark:text-slate-300' },
-  { id: 'tired', label: 'Tired', emoji: '😴', color: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300' },
-  { id: 'stressed', label: 'Stressed', emoji: '😮‍💨', color: 'bg-purple-500/15 text-purple-700 dark:text-purple-300' },
-  { id: 'sad', label: 'Sad', emoji: '💙', color: 'bg-blue-500/15 text-blue-700 dark:text-blue-300' }
+  { id: 'happy', label: 'Happy', emoji: '😊', color: 'bg-emerald-500/15 text-emerald-700' },
+  { id: 'excited', label: 'Excited', emoji: '🤩', color: 'bg-amber-500/15 text-amber-700' },
+  { id: 'calm', label: 'Calm', emoji: '😌', color: 'bg-sky-500/15 text-sky-700' },
+  { id: 'neutral', label: 'Neutral', emoji: '🙂', color: 'bg-slate-500/15 text-slate-700' },
+  { id: 'tired', label: 'Tired', emoji: '😴', color: 'bg-indigo-500/15 text-indigo-700' },
+  { id: 'stressed', label: 'Stressed', emoji: '😮‍💨', color: 'bg-purple-500/15 text-purple-700' },
+  { id: 'sad', label: 'Sad', emoji: '💙', color: 'bg-blue-500/15 text-blue-700' }
 ];
 
 export const CAMERA_CHECKIN_PROMPTS = [

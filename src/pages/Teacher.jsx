@@ -26,11 +26,13 @@ import { getLessonsBySubject, searchLessons } from '../services/lessonService';
 import { voiceService } from '../services/voiceService';
 import { dbClear, dbGetAll, dbPut, STORES } from '../services/storageService';
 import { uid } from '../utils/formatters';
+import { useCloudAI } from '../hooks/useCloudAI';
 import { LocalAIModal } from '../components/teacher/LocalAIModal';
 
 export default function Teacher() {
   const { profile, settings, localModelId, saveStudyItem, showToast } = useApp();
   const navigate = useNavigate();
+  const cloudAI = useCloudAI();
   const lang = profile.language || 'en';
 
   const [subjectFilter, setSubjectFilter] = useState('All');
@@ -60,7 +62,7 @@ export default function Teacher() {
   }, []);
 
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (messages.length > 0) chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, loading]);
 
   const curriculumLessons = useMemo(() => {
@@ -190,12 +192,16 @@ export default function Teacher() {
       {/* Header & Engine Switch */}
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <h1 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <GraduationCap className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" aria-hidden="true" />
+          <h1 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <GraduationCap className="w-5 h-5 text-indigo-600 shrink-0" aria-hidden="true" />
             <span className="truncate">{t(lang, 'aiTeacherTitle')}</span>
           </h1>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            {localModelId ? `On-Device Local AI: ${localModelId}` : 'Built-in Educational Knowledge Base (Offline Ready)'}
+          <p className="text-xs text-slate-500">
+            {localModelId
+              ? `On-Device Local AI: ${localModelId}`
+              : cloudAI
+              ? 'Online AI (Groq) • built-in lessons when offline'
+              : 'Built-in Educational Knowledge Base (Offline Ready)'}
           </p>
         </div>
 
@@ -204,8 +210,8 @@ export default function Teacher() {
           onClick={() => setLocalAIModalOpen(true)}
           className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-semibold border transition-colors ${
             localModelId
-              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
-              : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800'
+              ? 'bg-emerald-500/15 text-emerald-700 border-emerald-500/30'
+              : 'bg-white text-slate-700 border-slate-200'
           }`}
         >
           <Cpu className="w-3.5 h-3.5" aria-hidden="true" />
@@ -214,14 +220,14 @@ export default function Teacher() {
       </div>
 
       {/* View Switch: Ask AI Teacher vs Browse 49 Lessons */}
-      <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-200/70 dark:bg-slate-800/80">
+      <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-200/70">
         <button
           type="button"
           onClick={() => setActiveTab('chat')}
           className={`py-2 rounded-xl text-xs font-bold transition-colors ${
             activeTab === 'chat'
-              ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-300 shadow-sm'
-              : 'text-slate-600 dark:text-slate-300'
+              ? 'bg-white text-indigo-600 shadow-sm'
+              : 'text-slate-600'
           }`}
         >
           Ask AI Teacher
@@ -231,8 +237,8 @@ export default function Teacher() {
           onClick={() => setActiveTab('curriculum')}
           className={`py-2 rounded-xl text-xs font-bold transition-colors ${
             activeTab === 'curriculum'
-              ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-300 shadow-sm'
-              : 'text-slate-600 dark:text-slate-300'
+              ? 'bg-white text-indigo-600 shadow-sm'
+              : 'text-slate-600'
           }`}
         >
           49 Lessons Library
@@ -249,7 +255,7 @@ export default function Teacher() {
             className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
               subjectFilter === subj
                 ? 'bg-indigo-600 text-white shadow-sm'
-                : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
+                : 'bg-white border border-slate-200 text-slate-600'
             }`}
           >
             {subj}
@@ -264,29 +270,29 @@ export default function Teacher() {
             value={curriculumSearch}
             onChange={(e) => setCurriculumSearch(e.target.value)}
             placeholder="Filter lessons by topic or keyword..."
-            className="w-full px-3.5 py-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm outline-none focus:border-indigo-500"
+            className="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 text-sm outline-none focus:border-indigo-500"
           />
 
           <div className="space-y-2.5">
             {curriculumLessons.map((lesson) => (
               <article
                 key={lesson.id}
-                className="rounded-3xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2"
+                className="rounded-3xl p-4 bg-white border border-slate-200 shadow-sm space-y-2"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <span className="text-[10px] font-bold uppercase text-indigo-600 dark:text-indigo-400">
+                    <span className="text-[11px] font-bold uppercase text-indigo-600">
                       {lesson.subject} • {lesson.difficulty} • {lesson.durationMinutes} min
                     </span>
-                    <h2 className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">{lesson.title}</h2>
+                    <h2 className="text-sm font-bold text-slate-900 mt-0.5">{lesson.title}</h2>
                   </div>
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-300">{lesson.summary}</p>
+                <p className="text-xs text-slate-600">{lesson.summary}</p>
                 <div className="flex items-center gap-2 pt-1">
                   <button
                     type="button"
                     onClick={() => navigate(`/classroom/${lesson.id}`)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-xs font-semibold shadow-sm"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold shadow-sm"
                   >
                     <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
                     Interactive Lesson
@@ -294,7 +300,7 @@ export default function Teacher() {
                   <button
                     type="button"
                     onClick={() => navigate(`/test/${lesson.id}`)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 text-xs font-semibold"
                   >
                     <ClipboardList className="w-3.5 h-3.5" aria-hidden="true" />
                     {t(lang, 'takeTest')}
@@ -308,20 +314,20 @@ export default function Teacher() {
         <>
           {/* AI Response Mode Selector */}
           <div className="flex items-center justify-between gap-2">
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex-1 grid grid-cols-3 gap-1.5">
               {[
-                { id: 'quick', label: 'Quick Answer' },
-                { id: 'detailed', label: 'Detailed Explanation' },
-                { id: 'interactive', label: 'Interactive Teaching' }
+                { id: 'quick', label: 'Quick' },
+                { id: 'detailed', label: 'Detailed' },
+                { id: 'interactive', label: 'Interactive' }
               ].map((m) => (
                 <button
                   key={m.id}
                   type="button"
                   onClick={() => setResponseMode(m.id)}
-                  className={`px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition-colors ${
+                  className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
                     responseMode === m.id
-                      ? 'bg-purple-600 text-white border-purple-600'
-                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
+                      ? 'bg-indigo-50 text-indigo-700 border-indigo-300'
+                      : 'bg-white border-slate-200 text-slate-600'
                   }`}
                 >
                   {m.label}
@@ -340,17 +346,23 @@ export default function Teacher() {
             )}
           </div>
 
+          {cloudAI && !localModelId && (
+            <p className="text-xs text-slate-500">
+              Questions are sent to Groq for answers. AI can make mistakes, so check important facts.
+            </p>
+          )}
+
           {/* Conversation Feed */}
           <div className="space-y-3 min-h-[38dvh]">
             {messages.length === 0 && (
-              <div className="rounded-3xl p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
-                <div className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400">
+              <div className="rounded-3xl p-5 bg-white border border-slate-200 space-y-3">
+                <div className="flex items-center gap-2 text-indigo-600">
                   <Sparkles className="w-5 h-5" aria-hidden="true" />
-                  <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                  <h2 className="text-sm font-bold text-slate-900">
                     Ask a concept or pick a topic to start
                   </h2>
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-300">
+                <p className="text-xs text-slate-600">
                   Choose Quick Answer, Detailed Explanation, or Interactive Teaching with live animated pointer &amp; voice!
                 </p>
                 <div className="flex flex-wrap gap-1.5">
@@ -365,7 +377,7 @@ export default function Teacher() {
                       key={sample}
                       type="button"
                       onClick={() => sendQuestion(sample)}
-                      className="text-left px-3 py-2 rounded-2xl bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 text-xs font-semibold transition-colors"
+                      className="text-left px-3 py-2 rounded-2xl bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 text-xs font-semibold transition-colors"
                     >
                       {sample}
                     </button>
@@ -382,38 +394,40 @@ export default function Teacher() {
                 <div
                   className={`max-w-[94%] rounded-3xl p-4 shadow-sm ${
                     msg.role === 'user'
-                      ? 'bg-gradient-to-br from-indigo-600 to-blue-600 text-white'
-                      : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100'
+                      ? 'bg-indigo-600 text-white'
+                      : 'bg-white border border-slate-200 text-slate-900'
                   }`}
                 >
                   {msg.role === 'assistant' && (
-                    <div className="flex items-center justify-between gap-2 mb-2 pb-1.5 border-b border-slate-100 dark:border-slate-800">
+                    <div className="flex items-center justify-between gap-2 mb-2 pb-1.5 border-b border-slate-100">
                       <span
-                        className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                        className={`text-[11px] font-bold uppercase px-2 py-0.5 rounded-full ${
                           msg.source === 'local-ai'
-                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                            : 'bg-indigo-500/12 text-indigo-700 dark:text-indigo-300'
+                            ? 'bg-emerald-500/15 text-emerald-700'
+                            : 'bg-indigo-500/12 text-indigo-700'
                         }`}
                       >
                         {msg.source === 'local-ai'
                           ? 'Local On-Device AI'
+                          : msg.source === 'cloud-ai'
+                          ? 'Online AI'
                           : 'Built-in Educational Content'}
                       </span>
-                      <span className="text-[10px] text-slate-400 capitalize">{msg.mode}</span>
+                      <span className="text-[11px] text-slate-400 capitalize">{msg.mode}</span>
                     </div>
                   )}
 
-                  <div className="prose prose-sm dark:prose-invert max-w-none text-xs sm:text-sm leading-relaxed space-y-2">
+                  <div className="prose prose-sm max-w-none text-xs sm:text-sm leading-relaxed space-y-2">
                     <ReactMarkdown>{msg.text}</ReactMarkdown>
                   </div>
 
                   {msg.role === 'assistant' && (
-                    <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+                    <div className="mt-3 pt-2.5 border-t border-slate-100 space-y-2.5">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => toggleListenMessage(msg)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 text-xs font-semibold"
                         >
                           {speakingMsgId === msg.id ? (
                             <VolumeX className="w-3.5 h-3.5 text-rose-500" aria-hidden="true" />
@@ -426,7 +440,7 @@ export default function Teacher() {
                         <button
                           type="button"
                           onClick={() => handleCopy(msg)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 text-xs font-semibold"
                         >
                           {copiedId === msg.id ? (
                             <Check className="w-3.5 h-3.5 text-emerald-500" aria-hidden="true" />
@@ -447,7 +461,7 @@ export default function Teacher() {
                               content: msg.text
                             })
                           }
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 text-xs font-semibold"
                         >
                           <BookmarkPlus className="w-3.5 h-3.5 text-indigo-500" aria-hidden="true" />
                           Save
@@ -459,7 +473,7 @@ export default function Teacher() {
                           <button
                             type="button"
                             onClick={() => navigate(`/classroom/${msg.matchedLessonId}`)}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-xs font-bold shadow-sm"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-sm"
                           >
                             <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
                             Start Interactive Lesson
@@ -467,7 +481,7 @@ export default function Teacher() {
                           <button
                             type="button"
                             onClick={() => navigate(`/test/${msg.matchedLessonId}`)}
-                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 text-xs font-bold"
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-500/12 text-indigo-700 text-xs font-bold"
                           >
                             <ClipboardList className="w-3.5 h-3.5" aria-hidden="true" />
                             Take Test
@@ -486,7 +500,7 @@ export default function Teacher() {
                                   ? navigate(`/classroom/${msg.matchedLessonId}`)
                                   : sendQuestion(f)
                               }
-                              className="text-[11px] px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-500/15 text-slate-700 dark:text-slate-300 font-medium"
+                              className="text-xs px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-indigo-500/15 text-slate-700 font-medium"
                             >
                               {f}
                             </button>
@@ -500,7 +514,7 @@ export default function Teacher() {
             ))}
 
             {loading && (
-              <div className="rounded-3xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-3/4 space-y-2">
+              <div className="rounded-3xl p-4 bg-white border border-slate-200 w-3/4 space-y-2">
                 <div className="h-3 w-1/3 rounded skeleton-shimmer" />
                 <div className="h-3 w-full rounded skeleton-shimmer" />
                 <div className="h-3 w-4/5 rounded skeleton-shimmer" />
@@ -516,7 +530,7 @@ export default function Teacher() {
               e.preventDefault();
               sendQuestion();
             }}
-            className="sticky bottom-[4.75rem] z-20 rounded-3xl p-2 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200 dark:border-slate-800 shadow-lg flex items-end gap-2"
+            className="sticky bottom-[4.75rem] z-20 rounded-3xl p-2 bg-white/95 backdrop-blur-md border border-slate-200 shadow-lg flex items-end gap-2"
           >
             <button
               type="button"
@@ -525,7 +539,7 @@ export default function Teacher() {
               className={`shrink-0 p-2.5 rounded-2xl transition-colors ${
                 listening
                   ? 'bg-rose-600 text-white animate-pulse'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                  : 'bg-slate-100 text-slate-600'
               }`}
             >
               {listening ? <MicOff className="w-5 h-5" aria-hidden="true" /> : <Mic className="w-5 h-5" aria-hidden="true" />}
@@ -541,7 +555,7 @@ export default function Teacher() {
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder={t(lang, 'askPlaceholder')}
-              className="flex-1 bg-transparent text-sm text-slate-900 dark:text-white py-2 px-1 resize-none outline-none max-h-28"
+              className="flex-1 bg-transparent text-sm text-slate-900 py-2 px-1 resize-none outline-none max-h-28"
             />
 
             <button

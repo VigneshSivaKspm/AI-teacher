@@ -47,8 +47,8 @@ function AppShell() {
   }, [location.pathname]);
 
   return (
-    <div className="min-h-dvh bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex justify-center">
-      <div className="w-full max-w-lg min-h-dvh flex flex-col bg-slate-50 dark:bg-slate-950 sm:border-x sm:border-slate-200/70 sm:dark:border-slate-800/70">
+    <div className="min-h-dvh bg-slate-50 text-slate-900 flex justify-center">
+      <div className="w-full max-w-lg min-h-dvh flex flex-col bg-slate-50 sm:border-x sm:border-slate-200/70 sm:">
         <ToastHost />
 
         <main id="main-content" className="flex-1 px-3.5 pt-safe pb-nav-safe">

@@ -5,8 +5,7 @@ const LS_KEYS = {
   profile: `${BRAND.storagePrefix}profile`,
   settings: `${BRAND.storagePrefix}settings`,
   schema: `${BRAND.storagePrefix}schema_version`,
-  installDismissed: `${BRAND.storagePrefix}install_dismissed_at`,
-  colorScheme: 'color-scheme'
+  installDismissed: `${BRAND.storagePrefix}install_dismissed_at`
 };
 
 const DB_NAME = 'learnmate_ai_db';
@@ -37,7 +36,6 @@ export const DEFAULT_PROFILE = {
 };
 
 export const DEFAULT_SETTINGS = {
-  theme: 'system', // 'system' | 'light' | 'dark'
   fontSize: 'medium', // 'small' | 'medium' | 'large'
   dailyGoalMinutes: 20,
   dailyGoalLessons: 2,
@@ -131,28 +129,6 @@ export function saveAppSettings(partialSettings) {
   };
   safeWriteLS(LS_KEYS.settings, next);
   return next;
-}
-
-export function applyThemeToDOM(theme) {
-  try {
-    const meta = document.querySelector('meta[name="color-scheme"]');
-    if (theme === 'system') {
-      window.localStorage.removeItem(LS_KEYS.colorScheme);
-      if (meta) meta.setAttribute('content', 'light dark');
-      const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)')?.matches;
-      document.documentElement.classList.toggle('dark', Boolean(prefersDark));
-    } else if (theme === 'dark') {
-      window.localStorage.setItem(LS_KEYS.colorScheme, 'dark');
-      if (meta) meta.setAttribute('content', 'dark');
-      document.documentElement.classList.add('dark');
-    } else {
-      window.localStorage.setItem(LS_KEYS.colorScheme, 'light');
-      if (meta) meta.setAttribute('content', 'light');
-      document.documentElement.classList.remove('dark');
-    }
-  } catch {
-    // ignore in restricted environments
-  }
 }
 
 export function applyFontSizeToDOM(fontSize) {
@@ -414,7 +390,6 @@ export async function resetApplicationStorage() {
   } catch {
     // ignore
   }
-  applyThemeToDOM('system');
   applyFontSizeToDOM('medium');
 }
 
@@ -446,7 +421,6 @@ export async function importBackupData(payload) {
   }
   if (payload.settings && typeof payload.settings === 'object') {
     const saved = saveAppSettings(payload.settings);
-    applyThemeToDOM(saved.theme);
     applyFontSizeToDOM(saved.fontSize);
   }
 
