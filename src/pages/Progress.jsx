@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Award, BookCheck, Clock, Flame, TrendingDown, TrendingUp, Trophy } from 'lucide-react';
+import { Award, BookCheck, Clock, Flame, Target, TrendingDown, TrendingUp, Trophy } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { CHARTS, ProgressCharts } from '../components/charts/ProgressCharts';
 import { Segmented } from '../components/common/Segmented';
@@ -10,7 +10,7 @@ import { formatDuration, formatShortDate } from '../utils/formatters';
 const TABS = [
   { id: 'overview', label: 'Overview' },
   { id: 'charts', label: 'Charts' },
-  { id: 'tips', label: 'For you' },
+  { id: 'tips', label: 'Study plan' },
   { id: 'history', label: 'History' }
 ];
 
@@ -20,6 +20,27 @@ export default function Progress() {
   const [tab, setTab] = useState('overview');
   const [chart, setChart] = useState(CHARTS[0].id);
   const [page, setPage] = useState(0);
+  const [planPage, setPlanPage] = useState(0);
+
+  // Weak sub-topics from the latest guided-lesson quiz of each lesson, then the general recommendations
+  const planItems = useMemo(() => {
+    const latest = new Map();
+    for (const res of testResults) {
+      if (!res.boardLessonId || !Array.isArray(res.subtopics)) continue;
+      const prev = latest.get(res.boardLessonId);
+      if (!prev || new Date(res.completedAt) > new Date(prev.completedAt)) latest.set(res.boardLessonId, res);
+    }
+    const weak = [];
+    for (const res of latest.values()) {
+      for (const sub of res.subtopics) {
+        if (sub.scorePercent < 70) {
+          weak.push({ id: `w:${res.boardLessonId}:${sub.subtopic}`, kind: 'weak', res, sub });
+        }
+      }
+    }
+    weak.sort((a, b) => a.sub.scorePercent - b.sub.scorePercent);
+    return [...weak, ...recommendations.map((rec) => ({ id: `r:${rec.id}`, kind: 'rec', rec }))];
+  }, [testResults, recommendations]);
 
   const tested = metrics.totalTestsCompleted > 0;
   const kpis = [
@@ -113,30 +134,71 @@ export default function Progress() {
         </>
       )}
 
-      {tab === 'tips' && (
-        <div className="flex-1 min-h-0 overflow-y-auto space-y-2">
-          {recommendations.map((rec) => (
-            <div key={rec.id} className="p-3 rounded-2xl bg-white border border-slate-200 flex items-center gap-3">
-              <div className="min-w-0 flex-1">
-                <span className="text-[11px] font-bold uppercase text-indigo-600">
-                  {rec.badge} • {rec.subject}
-                </span>
-                <h2 className="text-xs font-bold text-slate-900 truncate">{rec.title}</h2>
-                <p className="text-[11px] text-slate-600 line-clamp-2">{rec.reason}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() =>
-                  navigate(rec.actionType === 'test' ? `/test/${rec.lessonId}` : `/classroom/${rec.lessonId}`)
-                }
-                className="shrink-0 px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold"
-              >
-                Start
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
+      {tab === 'tips' &&
+        (planItems.length === 0 ? (
+          <p className="flex-1 flex items-center justify-center text-center text-sm text-slate-500 px-6">
+            Finish a guided lesson quiz and your weak topics will show up here with practice.
+          </p>
+        ) : (
+          <PagedList
+            items={planItems}
+            rowRem={4.75}
+            page={planPage}
+            onPageChange={setPlanPage}
+            renderItem={(item) =>
+              item.kind === 'weak' ? (
+                <div className="size-full px-3 rounded-xl bg-white border border-rose-100 flex items-center gap-3">
+                  <span className="shrink-0 flex items-center justify-center size-9 rounded-xl bg-rose-50 text-rose-600">
+                    <Target className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11px] font-bold uppercase text-rose-600 truncate">
+                      Needs practice • {item.sub.scorePercent}%
+                    </p>
+                    <h2 className="text-xs font-bold text-slate-900 truncate">{item.sub.subtopic}</h2>
+                    <div className="mt-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-rose-500"
+                        style={{ width: `${Math.max(4, item.sub.scorePercent)}%` }}
+                      />
+                    </div>
+                    <p className="text-[11px] text-slate-500 truncate mt-0.5">{item.res.lessonTitle}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/board/${item.res.boardLessonId}`)}
+                    className="shrink-0 px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold"
+                  >
+                    Revise
+                  </button>
+                </div>
+              ) : (
+                <div className="size-full px-3 rounded-xl bg-white border border-slate-200 flex items-center gap-3">
+                  <div className="min-w-0 flex-1">
+                    <span className="block text-[11px] font-bold uppercase text-indigo-600 truncate">
+                      {item.rec.badge} • {item.rec.subject}
+                    </span>
+                    <h2 className="text-xs font-bold text-slate-900 truncate">{item.rec.title}</h2>
+                    <p className="text-[11px] text-slate-600 line-clamp-2">{item.rec.reason}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigate(
+                        item.rec.actionType === 'test'
+                          ? `/test/${item.rec.lessonId}`
+                          : `/classroom/${item.rec.lessonId}`
+                      )
+                    }
+                    className="shrink-0 px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold"
+                  >
+                    Start
+                  </button>
+                </div>
+              )
+            }
+          />
+        ))}
 
       {tab === 'history' &&
         (testResults.length === 0 ? (

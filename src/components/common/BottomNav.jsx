@@ -14,7 +14,7 @@ export function BottomNav() {
     { to: '/teacher', label: t(lang, 'navTeacher'), icon: GraduationCap, match: ['/teacher'] },
     { to: '/progress', label: t(lang, 'navProgress'), icon: BarChart3, match: ['/progress'] },
     { to: '/companion', label: t(lang, 'navCompanion'), icon: HeartHandshake, match: ['/companion'] },
-    { to: '/lessons', label: t(lang, 'navLessons'), icon: BookOpen, match: ['/lessons', '/classroom', '/test', '/results'] }
+    { to: '/lessons', label: t(lang, 'navLessons'), icon: BookOpen, match: ['/lessons', '/classroom', '/board', '/test', '/results'] }
   ];
 
   return (

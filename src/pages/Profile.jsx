@@ -271,15 +271,15 @@ export default function Profile() {
             </label>
             <select
               id="prof-comp"
-              value={settings.companionSettings?.selected || 'luna'}
+              value={settings.companionSettings?.selected || 'ananya'}
               onChange={(e) => {
                 updateProfile({ preferredCompanion: e.target.value });
                 updateSettings({ companionSettings: { selected: e.target.value } });
               }}
               className="w-full px-3 py-2 rounded-xl bg-slate-100 text-xs font-medium"
             >
-              <option value="luna">{settings.companionSettings?.lunaName || 'Luna'} (Female AI)</option>
-              <option value="alex">{settings.companionSettings?.alexName || 'Alex'} (Male AI)</option>
+              <option value="ananya">{settings.companionSettings?.ananyaName || 'Ananya'} (Female AI)</option>
+              <option value="arjun">{settings.companionSettings?.arjunName || 'Arjun'} (Male AI)</option>
             </select>
           </div>
         </div>

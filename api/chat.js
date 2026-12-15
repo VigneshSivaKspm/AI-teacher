@@ -7,6 +7,29 @@ const DEFAULT_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
 
 const LANGUAGES = { en: 'English', ta: 'Tamil', hi: 'Hindi' };
 
+// Languages the guided teacher board can be written in.
+const TEACHER_LANGUAGES = {
+  tamil: 'Tamil (தமிழ்). Use natural classroom Tamil and keep key English scientific terms in brackets, e.g. பச்சையம் (Chlorophyll).',
+  english: 'clear, warm, student-friendly English.',
+  hindi: 'natural, clear Hindi in Devanagari script. Symbols like CO2 or H2O can stay in brackets.',
+  malayalam: 'natural, clear Malayalam script (മലയാളം). Symbols like CO2 or H2O can stay in brackets.',
+  telugu: 'natural, clear Telugu script (తెలుగు). Symbols like CO2 or H2O can stay in brackets.'
+};
+
+const LESSON_JSON_SHAPE =
+  '{"topicTitle":string,"subject":string,"teacherIntro":string,"visualDescription":string,"youtubeTitle":string,' +
+  '"lines":[{"text":string,"highlights":[string],"voiceExplanation":string,"teacherTip":string}],' +
+  '"socraticCheck":{"prompt":string,"hint":string,"options":[string],"correctIndex":number,"feedback":string},' +
+  '"quiz":[{"subtopic":string,"question":string,"options":[string],"correctIndex":number,"explanation":string}]}';
+
+// How each companion talks. Kept here so the client cannot change the persona.
+const PERSONAS = {
+  ananya:
+    'Ananya is a warm, empathetic study bestie who offers calm guidance and positive encouragement. She may sprinkle in light Tanglish such as "da" or "nalla iruken" when the user writes that way.',
+  arjun:
+    'Arjun is an upbeat, analytical study buddy who gives clear explanations and exam motivation, and helps with stress by simplifying things step by step.'
+};
+
 const TEACHER_MODES = {
   quick: {
     instruction: 'Give a crisp, student-friendly quick answer in 2-4 bullet points plus one key formula or takeaway.',
@@ -23,8 +46,9 @@ const TEACHER_MODES = {
 };
 
 const MAX_MESSAGE_CHARS = 2000;
+const MAX_LESSON_CHARS = 14000;
 const MAX_HISTORY = 6;
-const MAX_BODY_BYTES = 32 * 1024;
+const MAX_BODY_BYTES = 48 * 1024;
 
 // Best-effort limit per server instance. For a hard limit use Vercel's firewall.
 const RATE_LIMIT = 20;
@@ -87,11 +111,50 @@ function buildRequest(body) {
     };
   }
 
-  if (body.kind === 'companion') {
+  if (body.kind === 'lesson' || body.kind === 'translate') {
+    const teacherLang = TEACHER_LANGUAGES[body.teacherLanguage] ? body.teacherLanguage : 'english';
+    const rule = TEACHER_LANGUAGES[teacherLang];
+    const common =
+      `Reply with ONE JSON object only (no Markdown, no code fences) in exactly this shape: ${LESSON_JSON_SHAPE}. ` +
+      `Write everything in ${rule} `;
+
+    if (body.kind === 'lesson') {
+      return {
+        system:
+          'You are a warm, accurate subject teacher who builds guided classroom-board lessons for school students. ' +
+          common +
+          'Never give the final answer bluntly; build intuition step by step with analogies. Use exactly 5 board lines, numbered "1. ", "2. " and so on. ' +
+          'Each "voiceExplanation" is 1-2 warm spoken sentences that match that line\'s "text". Each line has 1-2 entries in "highlights" that appear character-for-character inside its "text". ' +
+          '"socraticCheck" has 3-4 options, "quiz" has exactly 5 multiple-choice questions with 4 options each and a short "subtopic" tag. ' +
+          'Double-check every fact, formula and unit, and make sure each correctIndex (0-based) really points at the one correct option.',
+        temperature: 0.3,
+        maxTokens: 6000,
+        maxChars: MAX_MESSAGE_CHARS,
+        json: true,
+        timeoutMs: 50_000
+      };
+    }
+
     return {
       system:
-        `You are ${label(body.companionName, 'Luna')}, a warm, encouraging AI companion for students in LearnMate AI. ` +
+        'You translate guided classroom-board lessons. The user message is a lesson as JSON. ' +
+        common +
+        'Keep the same number of lines and quiz questions, keep every correctIndex unchanged, and make each "highlights" entry appear character-for-character inside its translated "text".',
+      temperature: 0.2,
+      maxTokens: 7000,
+      maxChars: MAX_LESSON_CHARS,
+      json: true,
+      timeoutMs: 50_000
+    };
+  }
+
+  if (body.kind === 'companion') {
+    const persona = PERSONAS[String(body.companionName || '').trim().toLowerCase()] || '';
+    return {
+      system:
+        `You are ${label(body.companionName, 'Ananya')}, a warm, encouraging AI companion for students in LearnMate AI. ` +
         `Style: ${label(body.style, 'supportive')}. The user's current mood: ${label(body.mood, 'neutral')}. Respond in ${language}. ` +
+        persona + ' ' +
         'Be empathetic and practical. Reply in at most 3 short sentences (under 60 words) of plain text with no Markdown, since replies are read aloud. ' +
         'Never claim to be human, never diagnose or treat medical or mental health conditions, and encourage healthy habits and real connections with friends, family or teachers. ' +
         'If the user mentions self-harm, suicide, abuse or immediate danger, respond with care, urge them to contact local emergency services or a crisis helpline and a trusted adult right now, and do not move on to study topics.',
@@ -135,8 +198,8 @@ export default async function handler(req, res) {
     return send(res, 400, { error: 'invalid_body' });
   }
 
-  const message = typeof body?.message === 'string' ? body.message.trim().slice(0, MAX_MESSAGE_CHARS) : '';
-  const config = message ? buildRequest(body) : null;
+  const config = typeof body?.message === 'string' && body.message.trim() ? buildRequest(body) : null;
+  const message = config ? body.message.trim().slice(0, config.maxChars || MAX_MESSAGE_CHARS) : '';
   if (!config) return send(res, 400, { error: 'invalid_request' });
 
   const messages = [
@@ -157,9 +220,10 @@ export default async function handler(req, res) {
           messages,
           temperature: config.temperature,
           max_completion_tokens: config.maxTokens,
+          ...(config.json && { response_format: { type: 'json_object' } }),
           ...(model.startsWith('openai/gpt-oss') && { reasoning_effort: 'low', include_reasoning: false })
         }),
-        signal: AbortSignal.timeout(20_000)
+        signal: AbortSignal.timeout(config.timeoutMs || 20_000)
       });
 
       if (!upstream.ok) {

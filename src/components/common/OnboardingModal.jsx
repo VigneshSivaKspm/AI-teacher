@@ -13,7 +13,7 @@ export function OnboardingModal({ onComplete }) {
   const [preferredSubjects, setPreferredSubjects] = useState(
     profile.preferredSubjects?.length ? profile.preferredSubjects : ['Science', 'Mathematics', 'Computer Science']
   );
-  const [preferredCompanion, setPreferredCompanion] = useState(profile.preferredCompanion || 'luna');
+  const [preferredCompanion, setPreferredCompanion] = useState(profile.preferredCompanion || 'ananya');
 
   const toggleSubject = (subj) => {
     setPreferredSubjects((prev) =>
@@ -150,8 +150,8 @@ export function OnboardingModal({ onComplete }) {
             </span>
             <div className="grid grid-cols-2 gap-2.5">
               {[
-                { id: 'luna', name: 'Luna', role: 'Warm & encouraging AI', avatar: '/avatars/luna.svg' },
-                { id: 'alex', name: 'Alex', role: 'Friendly & calm AI', avatar: '/avatars/alex.svg' }
+                { id: 'ananya', name: 'Ananya', role: 'Warm & encouraging AI', avatar: '/lumina/ananya.webp' },
+                { id: 'arjun', name: 'Arjun', role: 'Upbeat & analytical AI', avatar: '/lumina/arjun.webp' }
               ].map((comp) => {
                 const active = preferredCompanion === comp.id;
                 return (
@@ -166,7 +166,7 @@ export function OnboardingModal({ onComplete }) {
                         : 'border-slate-200 bg-slate-50'
                     }`}
                   >
-                    <img src={comp.avatar} alt={comp.name} className="w-10 h-10 rounded-xl shrink-0" />
+                    <img src={comp.avatar} alt={comp.name} className="w-10 h-10 rounded-xl shrink-0 object-cover object-top" />
                     <div className="min-w-0">
                       <div className="text-sm font-bold text-slate-900">{comp.name}</div>
                       <div className="text-xs text-slate-600">{comp.role}</div>

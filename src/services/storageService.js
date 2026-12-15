@@ -29,7 +29,7 @@ export const DEFAULT_PROFILE = {
   educationLevel: 'High School',
   language: 'en',
   preferredSubjects: ['Science', 'Mathematics', 'Computer Science'],
-  preferredCompanion: 'luna',
+  preferredCompanion: 'ananya',
   onboarded: false,
   createdAt: null,
   updatedAt: null
@@ -43,15 +43,15 @@ export const DEFAULT_SETTINGS = {
   voiceSpeed: 1.0,
   pointerStyle: 'arrow', // 'arrow' | 'glow' | 'laser' | 'hand'
   companionSettings: {
-    selected: 'luna', // 'alex' | 'luna'
-    alexName: 'Alex',
-    lunaName: 'Luna',
+    selected: 'ananya', // 'ananya' | 'arjun'
+    ananyaName: 'Ananya',
+    arjunName: 'Arjun',
     voiceURI: '',
     language: 'en',
     background: 'aurora', // 'aurora' | 'midnight' | 'sunset' | 'forest'
     style: 'supportive', // 'supportive' | 'motivational' | 'calm' | 'buddy'
     saveHistory: true,
-    avatarMode: '2d' // '2d' | '3d'
+    avatarMode: '3d' // kept for older saves; the animated avatar falls back to 2D by itself
   }
 };
 
@@ -80,12 +80,30 @@ function safeWriteLS(key, value) {
   }
 }
 
+// Earlier versions shipped the companions Luna and Alex; they are now Ananya and Arjun.
+const LEGACY_COMPANION = { luna: 'ananya', alex: 'arjun' };
+
+function migrateCompanionSettings(stored = {}) {
+  const next = { ...stored };
+  if (LEGACY_COMPANION[next.selected]) next.selected = LEGACY_COMPANION[next.selected];
+  if (next.lunaName !== undefined) {
+    if (next.ananyaName === undefined && next.lunaName && next.lunaName !== 'Luna') next.ananyaName = next.lunaName;
+    delete next.lunaName;
+  }
+  if (next.alexName !== undefined) {
+    if (next.arjunName === undefined && next.alexName && next.alexName !== 'Alex') next.arjunName = next.alexName;
+    delete next.alexName;
+  }
+  return next;
+}
+
 export function getUserProfile() {
   const stored = safeReadLS(LS_KEYS.profile, null);
   if (!stored) return { ...DEFAULT_PROFILE };
   return {
     ...DEFAULT_PROFILE,
     ...stored,
+    preferredCompanion: LEGACY_COMPANION[stored.preferredCompanion] || stored.preferredCompanion || DEFAULT_PROFILE.preferredCompanion,
     preferredSubjects: Array.isArray(stored.preferredSubjects)
       ? stored.preferredSubjects
       : DEFAULT_PROFILE.preferredSubjects
@@ -112,7 +130,7 @@ export function getAppSettings() {
     ...stored,
     companionSettings: {
       ...DEFAULT_SETTINGS.companionSettings,
-      ...(stored.companionSettings || {})
+      ...migrateCompanionSettings(stored.companionSettings)
     }
   };
 }

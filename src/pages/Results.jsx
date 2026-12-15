@@ -118,7 +118,9 @@ export default function Results() {
       <div className="grid grid-cols-2 gap-2.5">
         <button
           type="button"
-          onClick={() => navigate(`/test/${result.lessonId || 'photosynthesis'}`)}
+          onClick={() =>
+            navigate(result.boardLessonId ? `/board/${result.boardLessonId}` : `/test/${result.lessonId || 'photosynthesis'}`)
+          }
           className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl bg-indigo-600 text-white text-xs font-bold"
         >
           <RotateCcw className="w-4 h-4" aria-hidden="true" />
@@ -133,10 +135,10 @@ export default function Results() {
           {showReview ? 'Hide Answers' : 'Review Answers'}
         </button>
 
-        {result.lessonId && (
+        {(result.lessonId || result.boardLessonId) && (
           <button
             type="button"
-            onClick={() => navigate(`/classroom/${result.lessonId}`)}
+            onClick={() => navigate(result.boardLessonId ? `/board/${result.boardLessonId}` : `/classroom/${result.lessonId}`)}
             className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl bg-slate-100 text-xs font-bold"
           >
             <BookOpen className="w-4 h-4" aria-hidden="true" />

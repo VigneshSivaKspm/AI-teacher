@@ -99,7 +99,7 @@ const LOCALIZED_PREFIX = {
   en: ''
 };
 
-export function getSupportiveFallbackReply({ message, mood = 'neutral', companionName = 'Luna', style = 'supportive', language = 'en' }) {
+export function getSupportiveFallbackReply({ message, mood = 'neutral', companionName = 'Ananya', style = 'supportive', language = 'en' }) {
   const lower = String(message || '').toLowerCase();
   const prefix = LOCALIZED_PREFIX[language] || '';
 

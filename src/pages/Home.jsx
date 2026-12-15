@@ -19,9 +19,9 @@ export default function Home() {
   const { profile, settings, metrics, recommendations, lessonProgress, dataLoaded } = useApp();
   const lang = profile.language || 'en';
   const companionName =
-    settings.companionSettings?.selected === 'alex'
-      ? settings.companionSettings?.alexName || 'Alex'
-      : settings.companionSettings?.lunaName || 'Luna';
+    settings.companionSettings?.selected === 'arjun'
+      ? settings.companionSettings?.arjunName || 'Arjun'
+      : settings.companionSettings?.ananyaName || 'Ananya';
 
   const latest = lessonProgress.find((p) => !p.completed) || lessonProgress[0] || null;
   const latestLesson = latest ? getLessonById(latest.lessonId) : null;

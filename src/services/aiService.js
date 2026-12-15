@@ -326,7 +326,7 @@ class AIService {
     return `### ${lesson.title} (${lesson.subject})\n\n${sections}${formulas}${example}`;
   }
 
-  async askCompanion({ message, mood = 'neutral', companionName = 'Luna', style = 'supportive', language = 'en', history = [] }) {
+  async askCompanion({ message, mood = 'neutral', companionName = 'Ananya', style = 'supportive', language = 'en', history = [] }) {
     const cleanMsg = String(message || '').trim();
 
     if (this.engine && this.loadedModelId) {

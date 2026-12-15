@@ -12,7 +12,7 @@ function useHeaderText(pathname) {
   const lang = profile.language || 'en';
   const companion = settings.companionSettings || {};
   const companionName =
-    companion.selected === 'alex' ? companion.alexName || 'Alex' : companion.lunaName || 'Luna';
+    companion.selected === 'arjun' ? companion.arjunName || 'Arjun' : companion.ananyaName || 'Ananya';
   const section = `/${pathname.split('/')[1] || ''}`;
 
   switch (section) {
@@ -26,6 +26,8 @@ function useHeaderText(pathname) {
       return [t(lang, 'navLessons'), 'Interactive lesson library'];
     case '/classroom':
       return ['Classroom', 'Interactive lesson'];
+    case '/board':
+      return ['Guided Lesson', 'Board, video and quiz'];
     case '/test':
       return ['Practice Test', 'Check what you know'];
     case '/results':

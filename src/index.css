@@ -193,3 +193,8 @@ dialog.app-drawer[open] {
 .prose blockquote { border-left: 3px solid #c7d2fe; padding-left: 0.75rem; }
 .prose pre { overflow-x: auto; }
 .prose hr { border-color: #e2e8f0; }
+
+/* `p { text-wrap: pretty }` above would otherwise re-enable wrapping on truncated paragraphs */
+.truncate {
+  text-wrap-mode: nowrap;
+}

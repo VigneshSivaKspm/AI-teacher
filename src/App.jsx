@@ -22,11 +22,13 @@ const Companion = lazy(() => import('./pages/Companion'));
 const SavedLessons = lazy(() => import('./pages/SavedLessons'));
 const Profile = lazy(() => import('./pages/Profile'));
 const Lessons = lazy(() => import('./pages/Lessons'));
+const Board = lazy(() => import('./pages/Board'));
 
 const PAGE_TITLES = {
   '/': `Home | ${BRAND.appName}`,
   '/teacher': `AI Teacher | ${BRAND.appName}`,
   '/classroom': `Interactive Classroom | ${BRAND.appName}`,
+  '/board': `Guided Lesson | ${BRAND.appName}`,
   '/test': `Practice Test | ${BRAND.appName}`,
   '/results': `Test Results | ${BRAND.appName}`,
   '/lessons': `Lessons | ${BRAND.appName}`,
@@ -81,6 +83,7 @@ function AppShell() {
                 <Route path="/teacher" element={<Teacher />} />
                 <Route path="/classroom" element={<Classroom />} />
                 <Route path="/classroom/:lessonId" element={<Classroom />} />
+                <Route path="/board/:lessonId" element={<Board />} />
                 <Route path="/test" element={<Test />} />
                 <Route path="/test/:lessonId" element={<Test />} />
                 <Route path="/results/:resultId" element={<Results />} />

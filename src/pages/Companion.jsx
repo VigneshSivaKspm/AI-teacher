@@ -28,9 +28,23 @@ import { getSpeechLangCode } from '../utils/i18n';
 import { BRAND } from '../utils/brand';
 import { formatShortDate, uid } from '../utils/formatters';
 import { useCloudAI } from '../hooks/useCloudAI';
+import { COMPANION_PROFILES } from '../lumina/data/companions';
+import { buildVisemeSequence, inferExpressionFromText } from '../lumina/avatarExpression';
+import { toCompanionId } from '../lumina/luminaStore';
 import { HeaderActions, headerButtonClass } from '../components/layout/HeaderSlot';
 
-const Avatar3D = lazy(() => import('../components/companion/Avatar3D'));
+const Avatar3DStage = lazy(() => import('../lumina/Avatar3DStage').then((m) => ({ default: m.Avatar3DStage })));
+
+// Check-in moods mapped to what the animated avatar can express
+const AVATAR_MOODS = {
+  happy: 'happy',
+  excited: 'encouraging',
+  calm: 'neutral',
+  neutral: 'neutral',
+  tired: 'tired',
+  stressed: 'stressed',
+  sad: 'sad'
+};
 
 const BACKGROUNDS = {
   aurora: 'from-indigo-600/20 via-blue-500/15 to-purple-600/25',
@@ -43,9 +57,10 @@ export default function Companion() {
   const { profile, settings, moodHistory, updateSettings, refreshData, showToast } = useApp();
   const cloudAI = useCloudAI();
   const compCfg = settings.companionSettings || {};
-  const companionId = compCfg.selected || 'luna';
+  const companionId = toCompanionId(compCfg.selected);
+  const persona = COMPANION_PROFILES[companionId];
   const companionName =
-    companionId === 'alex' ? compCfg.alexName || 'Alex' : compCfg.lunaName || 'Luna';
+    companionId === 'arjun' ? compCfg.arjunName || persona.name : compCfg.ananyaName || persona.name;
   const lang = compCfg.language || profile.language || 'en';
 
   const [avatarState, setAvatarState] = useState('idle'); // 'idle' | 'listening' | 'thinking' | 'speaking'
@@ -67,9 +82,12 @@ export default function Companion() {
   const chatRef = useRef(null);
   const checkInShownRef = useRef(false);
 
-  // 3D avatar fallback state
-  const [use3D, setUse3D] = useState(compCfg.avatarMode === '3d');
+  // Animated avatar state (falls back to the simple 2D avatar when WebGL is unavailable)
   const [webglFailed, setWebglFailed] = useState(false);
+  const [replyExpr, setReplyExpr] = useState(null);
+  const [viseme, setViseme] = useState('closed');
+  const [waveTrigger, setWaveTrigger] = useState(1);
+  const [nodTrigger, setNodTrigger] = useState(0);
 
   // Modals
   const [customModalOpen, setCustomModalOpen] = useState(false);
@@ -101,9 +119,26 @@ export default function Companion() {
     };
   }, [companionId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Wave hello whenever a companion appears
   useEffect(() => {
-    setUse3D(compCfg.avatarMode === '3d');
-  }, [compCfg.avatarMode]);
+    setWaveTrigger((n) => n + 1);
+  }, [companionId]);
+
+  // Move the mouth while the reply is being spoken
+  useEffect(() => {
+    if (avatarState !== 'speaking') {
+      setViseme('closed');
+      return undefined;
+    }
+    const seq = buildVisemeSequence(liveCaption);
+    let i = 0;
+    setViseme(seq[0]);
+    const id = window.setInterval(() => {
+      i = (i + 1) % seq.length;
+      setViseme(seq[i]);
+    }, 145);
+    return () => window.clearInterval(id);
+  }, [avatarState, liveCaption]);
 
   useEffect(() => {
     const d = customDialogRef.current;
@@ -126,6 +161,7 @@ export default function Companion() {
 
   const speakCompanionReply = (text) => {
     setLiveCaption(text);
+    setReplyExpr(inferExpressionFromText(text));
     if (!speakerEnabled) {
       setAvatarState('idle');
       return;
@@ -135,7 +171,7 @@ export default function Companion() {
       voiceURI: compCfg.voiceURI || settings.teacherVoiceURI,
       lang: getSpeechLangCode(lang),
       rate: settings.voiceSpeed || 1.0,
-      pitch: companionId === 'alex' ? 0.92 : 1.08,
+      pitch: companionId === 'arjun' ? persona.pitch - 0.2 : persona.pitch,
       onStart: () => setAvatarState('speaking'),
       onEnd: () => setAvatarState('idle'),
       onError: () => setAvatarState('idle')
@@ -147,6 +183,7 @@ export default function Companion() {
     if (!clean) return;
     setInput('');
     setAvatarState('thinking');
+    setNodTrigger((n) => n + 1);
 
     const userRecord = {
       id: uid('cmsg'),
@@ -295,6 +332,17 @@ export default function Companion() {
 
   const bgClass = BACKGROUNDS[compCfg.background || 'aurora'] || BACKGROUNDS.aurora;
 
+  const fallback2D = (
+    <div className={`absolute inset-0 flex items-center justify-center bg-gradient-to-br ${bgClass} [container-type:size]`}>
+      <Avatar2D
+        companionId={companionId === 'arjun' ? 'alex' : 'luna'}
+        state={avatarState}
+        mood={selectedMood}
+        name={companionName}
+      />
+    </div>
+  );
+
   return (
     <div className="relative h-full min-h-0 flex flex-col gap-2">
       <HeaderActions>
@@ -307,11 +355,39 @@ export default function Companion() {
       </HeaderActions>
 
       {/* Avatar stage: takes whatever height is left */}
-      <section
-        className={`flex-1 min-h-0 overflow-y-auto rounded-2xl p-3 bg-gradient-to-br ${bgClass} border border-slate-200/70 flex flex-col items-center text-center gap-2`}
-      >
-        <div className="shrink-0 w-full flex items-center justify-between text-[11px]">
-          <span className="px-2.5 py-1 rounded-full bg-white/70 font-semibold">
+      <section className="flex-1 min-h-0 rounded-2xl overflow-hidden border border-slate-200/70 bg-slate-900 flex flex-col">
+        <div className="relative flex-1 min-h-24">
+          {webglFailed ? (
+            fallback2D
+          ) : (
+            <ErrorBoundary fallback={fallback2D}>
+              <Suspense fallback={<div className="absolute inset-0 animate-pulse bg-slate-800" />}>
+                <div className="absolute inset-0">
+                  <Avatar3DStage
+                    companionId={companionId}
+                    gesture={
+                      avatarState === 'speaking'
+                        ? replyExpr?.gest || 'speaking'
+                        : avatarState === 'listening'
+                          ? 'listening'
+                          : avatarState === 'thinking'
+                            ? 'thinking'
+                            : 'idle'
+                    }
+                    mood={avatarState === 'speaking' && replyExpr ? replyExpr.expr : AVATAR_MOODS[selectedMood] || 'neutral'}
+                    isSpeaking={avatarState === 'speaking'}
+                    isListening={avatarState === 'listening'}
+                    viseme={viseme}
+                    waveTrigger={waveTrigger}
+                    nodTrigger={nodTrigger}
+                    onError={() => setWebglFailed(true)}
+                  />
+                </div>
+              </Suspense>
+            </ErrorBoundary>
+          )}
+
+          <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-black/45 backdrop-blur text-white text-[11px] font-semibold">
             {avatarState !== 'idle'
               ? `${avatarState[0].toUpperCase()}${avatarState.slice(1)}...`
               : aiService.isLocalModelReady()
@@ -320,55 +396,20 @@ export default function Companion() {
               ? 'Online AI'
               : 'Built-in Mode'}
           </span>
-          <button
-            type="button"
-            onClick={() => {
-              const next = use3D ? '2d' : '3d';
-              setWebglFailed(false);
-              updateSettings({ companionSettings: { avatarMode: next } });
-            }}
-            className="px-2.5 py-1 rounded-full bg-white/70 font-semibold"
-          >
-            {use3D && !webglFailed ? 'Switch to 2D' : 'Try 3D Avatar'}
-          </button>
-        </div>
 
-        <div className="flex-1 min-h-24 w-full flex items-center justify-center [container-type:size]">
-          {use3D && !webglFailed ? (
-            <ErrorBoundary
-              fallback={<Avatar2D companionId={companionId} state={avatarState} mood={selectedMood} name={companionName} />}
-              onReset={() => setWebglFailed(true)}
+          {/* Live conversation captions */}
+          <div className="absolute inset-x-0 bottom-0 p-2.5 pt-10 bg-gradient-to-t from-black/70 to-transparent pointer-events-none">
+            <div
+              aria-live="polite"
+              className="max-h-20 overflow-y-auto pointer-events-auto px-3 py-2 rounded-xl bg-white/95 text-slate-900 text-xs font-medium shadow-sm leading-relaxed"
             >
-              <Suspense
-                fallback={<Avatar2D companionId={companionId} state={avatarState} mood={selectedMood} name={companionName} />}
-              >
-                <Avatar3D
-                  companionId={companionId}
-                  state={avatarState}
-                  onError={() => setWebglFailed(true)}
-                />
-              </Suspense>
-            </ErrorBoundary>
-          ) : (
-            <Avatar2D
-              companionId={companionId}
-              state={avatarState}
-              mood={selectedMood}
-              name={companionName}
-            />
-          )}
-        </div>
-
-        {/* Live conversation captions */}
-        <div
-          aria-live="polite"
-          className="shrink-0 w-full max-h-20 overflow-y-auto px-3 py-2.5 rounded-xl bg-white/90 text-slate-900 text-xs sm:text-sm font-medium shadow-sm leading-relaxed"
-        >
-          {liveCaption}
+              {liveCaption}
+            </div>
+          </div>
         </div>
 
         {cameraEnabled && (
-          <div className="shrink-0 w-full">
+          <div className="shrink-0 p-2 bg-white">
             <CameraPreviewCard
               videoRef={videoRef}
               enabled={cameraEnabled}
@@ -380,7 +421,7 @@ export default function Companion() {
         )}
 
         {/* Primary Media Controls Bar */}
-        <div className="shrink-0 w-full grid grid-cols-5 gap-1.5">
+        <div className="shrink-0 bg-white p-2 grid grid-cols-5 gap-1.5">
           <button
             type="button"
             onClick={toggleMic}
@@ -402,7 +443,7 @@ export default function Companion() {
             className={`flex flex-col items-center justify-center gap-1 py-2.5 px-0 rounded-2xl text-xs font-semibold border ${
               cameraEnabled
                 ? 'bg-emerald-600 text-white border-emerald-600'
-                : 'bg-white/90 text-slate-800 border-slate-200'
+                : 'bg-slate-50 text-slate-800 border-slate-200'
             }`}
           >
             {cameraEnabled ? <CameraOff className="w-4 h-4" aria-hidden="true" /> : <Camera className="w-4 h-4" aria-hidden="true" />}
@@ -416,7 +457,7 @@ export default function Companion() {
               setSpeakerEnabled((v) => !v);
             }}
             aria-label={speakerEnabled ? 'Mute speaker' : 'Unmute speaker'}
-            className="flex flex-col items-center justify-center gap-1 py-2.5 px-0 rounded-2xl bg-white/90 text-slate-800 border border-slate-200 text-xs font-semibold"
+            className="flex flex-col items-center justify-center gap-1 py-2.5 px-0 rounded-2xl bg-slate-50 text-slate-800 border border-slate-200 text-xs font-semibold"
           >
             {speakerEnabled ? <Volume2 className="w-4 h-4 text-indigo-500" aria-hidden="true" /> : <VolumeX className="w-4 h-4 text-slate-400" aria-hidden="true" />}
             <span>{speakerEnabled ? 'Sound' : 'Muted'}</span>
@@ -426,7 +467,7 @@ export default function Companion() {
             type="button"
             onClick={() => setShowTextChat((v) => !v)}
             aria-label="Toggle text chat"
-            className="flex flex-col items-center justify-center gap-1 py-2.5 px-0 rounded-2xl bg-white/90 text-slate-800 border border-slate-200 text-xs font-semibold"
+            className="flex flex-col items-center justify-center gap-1 py-2.5 px-0 rounded-2xl bg-slate-50 text-slate-800 border border-slate-200 text-xs font-semibold"
           >
             <MessageSquare className="w-4 h-4" aria-hidden="true" />
             <span>Chat</span>
@@ -567,8 +608,8 @@ export default function Companion() {
 
           <div className="grid grid-cols-2 gap-2">
             {[
-              { id: 'luna', defaultName: 'Luna', sub: 'Female AI Avatar', img: '/avatars/luna.svg' },
-              { id: 'alex', defaultName: 'Alex', sub: 'Male AI Avatar', img: '/avatars/alex.svg' }
+              { id: 'ananya', defaultName: 'Ananya', sub: 'Warm study bestie', img: '/lumina/ananya.webp' },
+              { id: 'arjun', defaultName: 'Arjun', sub: 'Upbeat study buddy', img: '/lumina/arjun.webp' }
             ].map((c) => (
               <button
                 key={c.id}
@@ -580,7 +621,7 @@ export default function Companion() {
                     : 'border-slate-200'
                 }`}
               >
-                <img src={c.img} alt={c.defaultName} className="w-9 h-9 rounded-xl" />
+                <img src={c.img} alt={c.defaultName} className="w-9 h-9 rounded-xl object-cover object-top" />
                 <div>
                   <p className="text-xs font-bold">{c.defaultName}</p>
                   <p className="text-[11px] text-slate-500">{c.sub}</p>
@@ -600,7 +641,7 @@ export default function Companion() {
               onChange={(e) =>
                 updateSettings({
                   companionSettings:
-                    companionId === 'alex' ? { alexName: e.target.value } : { lunaName: e.target.value }
+                    companionId === 'arjun' ? { arjunName: e.target.value } : { ananyaName: e.target.value }
                 })
               }
               className="w-full px-3 py-2 rounded-xl bg-slate-100 text-xs font-semibold"
