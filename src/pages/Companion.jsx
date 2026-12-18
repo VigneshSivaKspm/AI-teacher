@@ -29,21 +29,24 @@ import { BRAND } from '../utils/brand';
 import { formatShortDate, uid } from '../utils/formatters';
 import { useCloudAI } from '../hooks/useCloudAI';
 import { COMPANION_PROFILES } from '../lumina/data/companions';
-import { buildVisemeSequence, inferExpressionFromText } from '../lumina/avatarExpression';
+import { buildVisemeTimeline, inferExpressionFromText, MOOD_TO_AVATAR } from '../lumina/avatarExpression';
 import { toCompanionId } from '../lumina/luminaStore';
 import { HeaderActions, headerButtonClass } from '../components/layout/HeaderSlot';
 
 const Avatar3DStage = lazy(() => import('../lumina/Avatar3DStage').then((m) => ({ default: m.Avatar3DStage })));
 
-// Check-in moods mapped to what the animated avatar can express
-const AVATAR_MOODS = {
-  happy: 'happy',
-  excited: 'encouraging',
-  calm: 'neutral',
-  neutral: 'neutral',
-  tired: 'tired',
-  stressed: 'stressed',
-  sad: 'sad'
+// Live facial emotion labels shown on the companion stage
+const EMOTION_BADGE = {
+  happy: '😊 Smiling warmly',
+  excited: '🤩 Excited & upbeat',
+  calm: '😌 Calm & serene',
+  neutral: '🙂 Attentive',
+  tired: '😴 Gentle & restful',
+  stressed: '🤍 Caring & supportive',
+  sad: '💙 Empathetic & comforting',
+  thinking: '🤔 Thinking...',
+  encouraging: '✨ Encouraging',
+  surprised: '😮 Engaged'
 };
 
 const BACKGROUNDS = {
@@ -66,6 +69,9 @@ export default function Companion() {
   const [avatarState, setAvatarState] = useState('idle'); // 'idle' | 'listening' | 'thinking' | 'speaking'
   const [selectedMood, setSelectedMood] = useState('neutral');
   const [speakerEnabled, setSpeakerEnabled] = useState(true);
+  const speakerEnabledRef = useRef(true);
+  speakerEnabledRef.current = speakerEnabled;
+  const reqSeqRef = useRef(0);
   const [showTextChat, setShowTextChat] = useState(false);
   const [messages, setMessages] = useState([]);
   const [liveCaption, setLiveCaption] = useState(
@@ -86,8 +92,15 @@ export default function Companion() {
   const [webglFailed, setWebglFailed] = useState(false);
   const [replyExpr, setReplyExpr] = useState(null);
   const [viseme, setViseme] = useState('closed');
+  const [voiceLevel, setVoiceLevel] = useState(0);
   const [waveTrigger, setWaveTrigger] = useState(1);
   const [nodTrigger, setNodTrigger] = useState(0);
+  const visemeTimerRef = useRef(null);
+  const speakFallbackTimerRef = useRef(null);
+  const speechRunRef = useRef(0);
+  const visemeFramesRef = useRef([]);
+  const visemeCursorRef = useRef(0);
+  const lastNodAtRef = useRef(0);
 
   // Modals
   const [customModalOpen, setCustomModalOpen] = useState(false);
@@ -112,6 +125,8 @@ export default function Companion() {
     }
     return () => {
       unsub();
+      speechRunRef.current += 1;
+      window.clearTimeout(speakFallbackTimerRef.current);
       voiceService.stop();
       voiceService.stopRecognition();
       cameraService.stopCamera(videoRef.current);
@@ -124,21 +139,33 @@ export default function Companion() {
     setWaveTrigger((n) => n + 1);
   }, [companionId]);
 
-  // Move the mouth while the reply is being spoken
+  // Syllable-timed variable-duration lip-sync while speaking (also snapped by Web Speech onBoundary)
   useEffect(() => {
+    window.clearTimeout(visemeTimerRef.current);
     if (avatarState !== 'speaking') {
       setViseme('closed');
       return undefined;
     }
-    const seq = buildVisemeSequence(liveCaption);
-    let i = 0;
-    setViseme(seq[0]);
-    const id = window.setInterval(() => {
-      i = (i + 1) % seq.length;
-      setViseme(seq[i]);
-    }, 145);
-    return () => window.clearInterval(id);
-  }, [avatarState, liveCaption]);
+    const frames = buildVisemeTimeline(liveCaption, settings.voiceSpeed || 1.0);
+    visemeFramesRef.current = frames;
+    visemeCursorRef.current = 0;
+
+    let cancelled = false;
+    const step = () => {
+      if (cancelled || frames.length === 0) return;
+      const idx = visemeCursorRef.current % frames.length;
+      const frame = frames[idx];
+      setViseme(frame.viseme);
+      visemeCursorRef.current = (idx + 1) % frames.length;
+      visemeTimerRef.current = window.setTimeout(step, frame.ms);
+    };
+    step();
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(visemeTimerRef.current);
+    };
+  }, [avatarState, liveCaption, settings.voiceSpeed]);
 
   useEffect(() => {
     const d = customDialogRef.current;
@@ -159,28 +186,59 @@ export default function Companion() {
     if (showTextChat && feed) feed.scrollTop = feed.scrollHeight;
   }, [messages, showTextChat]);
 
-  const speakCompanionReply = (text) => {
+  const speakCompanionReply = (text, forceSpeak = false) => {
+    const runId = ++speechRunRef.current;
+    window.clearTimeout(speakFallbackTimerRef.current);
     setLiveCaption(text);
-    setReplyExpr(inferExpressionFromText(text));
-    if (!speakerEnabled) {
+    setReplyExpr(inferExpressionFromText(text, selectedMood));
+    if (!speakerEnabledRef.current && !forceSpeak) {
       setAvatarState('idle');
       return;
     }
+    const speechStartedAt = performance.now();
+    let speechBegan = false;
     setAvatarState('speaking');
+    const finishOrFallback = () => {
+      if (speechRunRef.current !== runId) return;
+      const elapsed = performance.now() - speechStartedAt;
+      if (!speechBegan || elapsed < 350) {
+        const fallbackMs = Math.min(4800, Math.max(1800, String(text || '').length * 28));
+        window.clearTimeout(speakFallbackTimerRef.current);
+        speakFallbackTimerRef.current = window.setTimeout(() => {
+          if (speechRunRef.current === runId) setAvatarState('idle');
+        }, fallbackMs);
+      } else {
+        setAvatarState('idle');
+      }
+    };
     voiceService.speak(text, {
       voiceURI: compCfg.voiceURI || settings.teacherVoiceURI,
       lang: getSpeechLangCode(lang),
       rate: settings.voiceSpeed || 1.0,
       pitch: companionId === 'arjun' ? persona.pitch - 0.2 : persona.pitch,
-      onStart: () => setAvatarState('speaking'),
-      onEnd: () => setAvatarState('idle'),
-      onError: () => setAvatarState('idle')
+      onStart: () => {
+        speechBegan = true;
+        if (speechRunRef.current === runId) setAvatarState('speaking');
+      },
+      onBoundary: (event) => {
+        if (speechRunRef.current !== runId) return;
+        if (typeof event?.charIndex === 'number' && visemeFramesRef.current.length > 0) {
+          const idx = visemeFramesRef.current.findIndex((f) => f.charIndex >= event.charIndex);
+          if (idx !== -1) {
+            visemeCursorRef.current = idx;
+            setViseme(visemeFramesRef.current[idx].viseme);
+          }
+        }
+      },
+      onEnd: finishOrFallback,
+      onError: finishOrFallback
     });
   };
 
   const sendCompanionMessage = async (rawText, moodOverride = selectedMood) => {
     const clean = String(rawText ?? input).trim();
     if (!clean) return;
+    const reqId = ++reqSeqRef.current;
     setInput('');
     setAvatarState('thinking');
     setNodTrigger((n) => n + 1);
@@ -207,6 +265,7 @@ export default function Companion() {
       language: lang,
       history: messages
     });
+    if (reqSeqRef.current !== reqId) return;
 
     const botRecord = {
       id: uid('cmsg'),
@@ -255,9 +314,13 @@ export default function Companion() {
     voiceService.startRecognition({
       lang: getSpeechLangCode(lang),
       onResult: ({ finalText, interimText }) => {
-        if (interimText) setLiveCaption(`Listening: "${interimText}"`);
+        if (interimText) {
+          setLiveCaption(`Listening: "${interimText}"`);
+          setVoiceLevel(Math.min(1, 0.25 + (interimText.length % 12) / 14));
+        }
         if (finalText) {
           setListening(false);
+          setVoiceLevel(0);
           sendCompanionMessage(finalText);
         }
       },
@@ -302,6 +365,10 @@ export default function Companion() {
 
     cameraService.startTracking(videoRef.current, (metrics) => {
       setCameraMetrics(metrics);
+      if (metrics.faceDetected && metrics.headMovement === 'nodding' && Date.now() - lastNodAtRef.current > 1800) {
+        lastNodAtRef.current = Date.now();
+        setNodTrigger((n) => n + 1);
+      }
       if (metrics.faceDetected && !checkInShownRef.current) {
         checkInShownRef.current = true;
         const prompt =
@@ -312,6 +379,9 @@ export default function Companion() {
   };
 
   const handleEndConversation = () => {
+    reqSeqRef.current += 1;
+    speechRunRef.current += 1;
+    window.clearTimeout(speakFallbackTimerRef.current);
     voiceService.stop();
     voiceService.stopRecognition();
     cameraService.stopCamera(videoRef.current);
@@ -332,12 +402,19 @@ export default function Companion() {
 
   const bgClass = BACKGROUNDS[compCfg.background || 'aurora'] || BACKGROUNDS.aurora;
 
+  const activeMood =
+    avatarState === 'speaking' && replyExpr
+      ? replyExpr.expr
+      : avatarState === 'thinking'
+        ? 'thinking'
+        : MOOD_TO_AVATAR[selectedMood] || 'neutral';
+
   const fallback2D = (
-    <div className={`absolute inset-0 flex items-center justify-center bg-gradient-to-br ${bgClass} [container-type:size]`}>
+    <div className={`absolute inset-0 flex items-center justify-center bg-gradient-to-br ${bgClass}`}>
       <Avatar2D
-        companionId={companionId === 'arjun' ? 'alex' : 'luna'}
+        companionId={companionId}
         state={avatarState}
-        mood={selectedMood}
+        mood={activeMood}
         name={companionName}
       />
     </div>
@@ -374,10 +451,12 @@ export default function Companion() {
                             ? 'thinking'
                             : 'idle'
                     }
-                    mood={avatarState === 'speaking' && replyExpr ? replyExpr.expr : AVATAR_MOODS[selectedMood] || 'neutral'}
+                    mood={activeMood}
                     isSpeaking={avatarState === 'speaking'}
                     isListening={avatarState === 'listening'}
+                    voiceLevel={voiceLevel}
                     viseme={viseme}
+                    cameraMetrics={cameraMetrics}
                     waveTrigger={waveTrigger}
                     nodTrigger={nodTrigger}
                     onError={() => setWebglFailed(true)}
@@ -387,23 +466,54 @@ export default function Companion() {
             </ErrorBoundary>
           )}
 
-          <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-black/45 backdrop-blur text-white text-[11px] font-semibold">
-            {avatarState !== 'idle'
-              ? `${avatarState[0].toUpperCase()}${avatarState.slice(1)}...`
-              : aiService.isLocalModelReady()
-              ? 'On-Device Local AI'
-              : cloudAI
-              ? 'Online AI'
-              : 'Built-in Mode'}
-          </span>
+          <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2 pointer-events-none">
+            <span className="px-2.5 py-1 rounded-full bg-black/45 backdrop-blur text-white text-[11px] font-semibold">
+              {avatarState !== 'idle'
+                ? `${avatarState[0].toUpperCase()}${avatarState.slice(1)}...`
+                : aiService.isLocalModelReady()
+                ? 'On-Device Local AI'
+                : cloudAI
+                ? 'Online AI'
+                : 'Built-in Mode'}
+            </span>
+            <span className="px-2.5 py-1 rounded-full bg-black/45 backdrop-blur text-white text-[11px] font-medium">
+              {cameraMetrics?.smiling && avatarState === 'idle'
+                ? '😊 Mirroring your smile'
+                : EMOTION_BADGE[activeMood] || '🙂 Attentive'}
+            </span>
+          </div>
 
           {/* Live conversation captions */}
           <div className="absolute inset-x-0 bottom-0 p-2.5 pt-10 bg-gradient-to-t from-black/70 to-transparent pointer-events-none">
             <div
               aria-live="polite"
-              className="max-h-20 overflow-y-auto pointer-events-auto px-3 py-2 rounded-xl bg-white/95 text-slate-900 text-xs font-medium shadow-sm leading-relaxed"
+              className="flex items-start gap-2 max-h-24 overflow-y-auto pointer-events-auto px-3 py-2 rounded-xl bg-white/95 text-slate-900 text-[11.5px] font-medium shadow-sm leading-snug"
             >
-              {liveCaption}
+              <span className="flex-1 min-w-0">{liveCaption}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  reqSeqRef.current += 1;
+                  speechRunRef.current += 1;
+                  window.clearTimeout(speakFallbackTimerRef.current);
+                  if (avatarState === 'speaking') {
+                    voiceService.stop();
+                    setAvatarState('idle');
+                  } else {
+                    speakerEnabledRef.current = true;
+                    setSpeakerEnabled(true);
+                    speakCompanionReply(liveCaption, true);
+                  }
+                }}
+                aria-label={avatarState === 'speaking' ? 'Stop voice playback' : 'Replay companion reply aloud'}
+                className={`shrink-0 mt-0.5 p-1.5 rounded-lg transition-colors ${
+                  avatarState === 'speaking'
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-100 text-indigo-600 hover:bg-indigo-50'
+                }`}
+              >
+                <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
             </div>
           </div>
         </div>
@@ -453,8 +563,15 @@ export default function Companion() {
           <button
             type="button"
             onClick={() => {
-              if (speakerEnabled) voiceService.stop();
-              setSpeakerEnabled((v) => !v);
+              const next = !speakerEnabled;
+              speakerEnabledRef.current = next;
+              if (!next) {
+                speechRunRef.current += 1;
+                window.clearTimeout(speakFallbackTimerRef.current);
+                voiceService.stop();
+                setAvatarState('idle');
+              }
+              setSpeakerEnabled(next);
             }}
             aria-label={speakerEnabled ? 'Mute speaker' : 'Unmute speaker'}
             className="flex flex-col items-center justify-center gap-1 py-2.5 px-0 rounded-2xl bg-slate-50 text-slate-800 border border-slate-200 text-xs font-semibold"
