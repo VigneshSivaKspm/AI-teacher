@@ -1,3 +1,6 @@
+// Android reports languages as ta_IN, other browsers as ta-IN
+const voiceLang = (voice) => String(voice.lang || '').toLowerCase().replace('_', '-');
+
 class VoiceService {
   constructor() {
     this.sessionToken = 0;
@@ -38,17 +41,26 @@ class VoiceService {
   pickVoice(preferredURI, langCode = 'en-IN') {
     const voices = this.getVoices();
     if (!voices.length) return null;
+    const baseLang = langCode.split('-')[0].toLowerCase();
+    // A saved voice is only used when it speaks the requested language
     if (preferredURI) {
       const exact = voices.find((v) => v.voiceURI === preferredURI);
-      if (exact) return exact;
+      if (exact && voiceLang(exact).startsWith(baseLang)) return exact;
     }
+    const match =
+      voices.find((v) => voiceLang(v) === langCode.toLowerCase()) ||
+      voices.find((v) => voiceLang(v).startsWith(baseLang));
+    if (match) return match;
+    // Never read Tamil, Hindi etc. with an English voice; let the device choose by language
+    if (baseLang !== 'en') return null;
+    return voices.find((v) => v.default) || voices[0];
+  }
+
+  /** False only when the device lists its voices and none speaks this language. */
+  hasVoiceFor(langCode = 'en-IN') {
+    const voices = this.getVoices();
     const baseLang = langCode.split('-')[0].toLowerCase();
-    return (
-      voices.find((v) => v.lang?.toLowerCase() === langCode.toLowerCase()) ||
-      voices.find((v) => v.lang?.toLowerCase().startsWith(baseLang)) ||
-      voices.find((v) => v.default) ||
-      voices[0]
-    );
+    return !voices.length || voices.some((v) => voiceLang(v).startsWith(baseLang));
   }
 
   stop() {

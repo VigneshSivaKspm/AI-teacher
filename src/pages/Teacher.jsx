@@ -14,7 +14,8 @@ import {
   Sparkles,
   Trash2,
   Volume2,
-  VolumeX
+  VolumeX,
+  Globe
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { BRAND } from '../utils/brand';
@@ -27,12 +28,17 @@ import { useCloudAI } from '../hooks/useCloudAI';
 import { LocalAIModal } from '../components/teacher/LocalAIModal';
 import { HeaderActions, headerButtonClass } from '../components/layout/HeaderSlot';
 import { Segmented } from '../components/common/Segmented';
+import { LanguageSheet } from '../lumina/LanguageSheet';
+import { useTeacherLanguage } from '../lumina/luminaStore';
+import { LANGUAGE_CODE, LANGUAGE_SHORT } from '../lumina/classroomText';
 
 export default function Teacher() {
   const { profile, settings, localModelId, saveStudyItem, showToast } = useApp();
   const navigate = useNavigate();
   const cloudAI = useCloudAI();
-  const lang = profile.language || 'en';
+  const [teacherLanguage, setTeacherLanguage] = useTeacherLanguage(profile.language || 'en');
+  const [languageOpen, setLanguageOpen] = useState(false);
+  const lang = LANGUAGE_CODE[teacherLanguage];
 
   const [subjectFilter, setSubjectFilter] = useState('All');
   const [responseMode, setResponseMode] = useState('detailed'); // 'quick' | 'detailed' | 'interactive'
@@ -179,6 +185,15 @@ export default function Teacher() {
   return (
     <div className="h-full min-h-0 flex flex-col gap-2">
       <HeaderActions>
+        <button
+          type="button"
+          onClick={() => setLanguageOpen(true)}
+          aria-label="Answer language"
+          className="inline-flex items-center gap-1 h-9 px-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold shrink-0"
+        >
+          <Globe className="w-4 h-4" aria-hidden="true" />
+          {LANGUAGE_SHORT[teacherLanguage]}
+        </button>
         {messages.length > 0 && (
           <button type="button" onClick={handleClearChat} aria-label="Clear teacher chat" className={headerButtonClass}>
             <Trash2 className="w-5 h-5" aria-hidden="true" />
@@ -193,6 +208,8 @@ export default function Teacher() {
           <Cpu className="w-5 h-5" aria-hidden="true" />
         </button>
       </HeaderActions>
+
+      <LanguageSheet open={languageOpen} value={teacherLanguage} onSelect={setTeacherLanguage} onClose={() => setLanguageOpen(false)} />
 
       {/* Answer style and subject */}
       <div className="shrink-0 flex items-stretch gap-2">

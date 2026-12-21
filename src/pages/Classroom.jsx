@@ -6,7 +6,9 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
+  Globe,
   Lightbulb,
+  Loader2,
   Pause,
   Play,
   RotateCcw,
@@ -24,6 +26,10 @@ import { HighlightedSentence } from '../components/teacher/HighlightedSentence';
 import { DiagramRenderer } from '../components/teacher/DiagramRenderer';
 import { YouTubeCard } from '../components/teacher/YouTubeCard';
 import { HeaderActions, headerButtonClass } from '../components/layout/HeaderSlot';
+import { LanguageSheet } from '../lumina/LanguageSheet';
+import { useTranslatedLesson } from '../lumina/lessonTranslator';
+import { useTeacherLanguage } from '../lumina/luminaStore';
+import { CLASSROOM_TEXT, LANGUAGE_CODE, LANGUAGE_SHORT } from '../lumina/classroomText';
 
 export default function Classroom() {
   const { lessonId } = useParams();
@@ -31,6 +37,12 @@ export default function Classroom() {
   const { profile, settings, savedItems, updateSettings, toggleLessonBookmark, saveStudyItem, refreshData } = useApp();
 
   const lesson = useMemo(() => getLessonById(lessonId) || getAllLessons()[0], [lessonId]);
+  const [language, setLanguage] = useTeacherLanguage(profile.language || 'en');
+  const [languageOpen, setLanguageOpen] = useState(false);
+  // `lesson` stays in English for saved progress; `view` is what the student reads and hears
+  const { lesson: view, status: translation, retry } = useTranslatedLesson(lesson, language);
+  const text = CLASSROOM_TEXT[language];
+  const speechLang = getSpeechLangCode(LANGUAGE_CODE[language]);
   const videoInfo = useMemo(() => getVideoForLesson(lesson), [lesson]);
   const isBookmarked = savedItems.some((i) => i.kind === 'bookmark' && i.lessonId === lesson.id);
 
@@ -46,7 +58,7 @@ export default function Classroom() {
   stepIndexRef.current = stepIndex;
   const sessionStartRef = useRef(Date.now());
 
-  const currentStep = lesson.steps[stepIndex] || lesson.steps[0];
+  const currentStep = view.steps[stepIndex] || view.steps[0];
   const sentences = currentStep?.sentences?.length
     ? currentStep.sentences
     : [{ text: currentStep?.displayText || '' }];
@@ -82,6 +94,16 @@ export default function Classroom() {
     };
   }, [lesson.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Stop narration when the language changes
+  useEffect(() => {
+    voiceService.stop();
+    setSpeechState('idle');
+    setSentenceIndex(0);
+  }, [language]);
+
+  const hasVoice = voiceService.hasVoiceFor(speechLang);
+  const languageVoices = voices.filter((v) => String(v.lang).toLowerCase().startsWith(speechLang.slice(0, 2)));
+
   // Auto-scroll smoothly to currently explained sentence
   useEffect(() => {
     const el = sentenceRefs.current[sentenceIndex];
@@ -92,7 +114,7 @@ export default function Classroom() {
 
   const startTeachingFrom = useCallback(
     (targetStepIdx, targetSentenceIdx = 0) => {
-      const stepObj = lesson.steps[targetStepIdx];
+      const stepObj = view.steps[targetStepIdx];
       if (!stepObj) {
         setSpeechState('idle');
         return;
@@ -114,9 +136,9 @@ export default function Classroom() {
 
       voiceService.speakSentences(stepSentences, targetSentenceIdx, {
         voiceURI: settings.teacherVoiceURI,
-        lang: getSpeechLangCode(profile.language || 'en'),
+        lang: speechLang,
         rate: settings.voiceSpeed || 1,
-        silentMode: silentPointerMode,
+        silentMode: silentPointerMode || !voiceService.hasVoiceFor(speechLang),
         onSentenceStart: (idx) => {
           setSentenceIndex(idx);
         },
@@ -138,7 +160,7 @@ export default function Classroom() {
         }
       });
     },
-    [lesson, settings.teacherVoiceURI, settings.voiceSpeed, profile.language, silentPointerMode, refreshData]
+    [lesson, view, speechLang, settings.teacherVoiceURI, settings.voiceSpeed, silentPointerMode, refreshData]
   );
 
   const handlePlayOrResume = () => {
@@ -197,6 +219,15 @@ export default function Classroom() {
       <HeaderActions>
         <button
           type="button"
+          onClick={() => setLanguageOpen(true)}
+          aria-label="Lesson language"
+          className="inline-flex items-center gap-1 h-9 px-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold shrink-0"
+        >
+          <Globe className="w-4 h-4" aria-hidden="true" />
+          {LANGUAGE_SHORT[language]}
+        </button>
+        <button
+          type="button"
           onClick={() => toggleLessonBookmark(lesson)}
           aria-label={isBookmarked ? 'Remove bookmark' : 'Bookmark lesson'}
           className={`${headerButtonClass} ${isBookmarked ? 'text-indigo-600' : ''}`}
@@ -212,19 +243,33 @@ export default function Classroom() {
           className="inline-flex items-center gap-1 mx-1 px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold"
         >
           <ClipboardCheck className="w-4 h-4" aria-hidden="true" />
-          Test
+          <span className="max-[399px]:sr-only">{text.test}</span>
         </button>
       </HeaderActions>
+
+      <LanguageSheet open={languageOpen} value={language} onSelect={setLanguage} onClose={() => setLanguageOpen(false)} />
+
+      {translation !== 'ready' && (
+        <div role="status" className="flex items-center gap-2.5 rounded-2xl px-3.5 py-3 bg-indigo-50 border border-indigo-200 text-xs font-semibold text-indigo-800">
+          {translation === 'translating' && <Loader2 className="w-4 h-4 shrink-0 animate-spin" aria-hidden="true" />}
+          <span className="min-w-0 flex-1">{translation === 'translating' ? text.translating : text.failed}</span>
+          {translation === 'error' && (
+            <button type="button" onClick={retry} className="shrink-0 px-3 py-1.5 rounded-xl bg-indigo-600 text-white">
+              {text.retry}
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Lesson Header */}
       <header className="rounded-3xl p-4 bg-white border border-slate-200 shadow-sm">
         <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">
-          {lesson.subject} • {lesson.difficulty} • Step {stepIndex + 1} of {lesson.steps.length}
+          {view.subjectLabel} • {lesson.difficulty} • {text.step(stepIndex + 1, lesson.steps.length)}
         </span>
-        <h1 className="text-lg font-bold leading-snug mt-0.5">{lesson.title}</h1>
+        <h1 className="text-lg font-bold leading-snug mt-0.5">{view.title}</h1>
         {/* Step progress bar */}
         <div className="mt-3 flex gap-1">
-          {lesson.steps.map((s, idx) => (
+          {view.steps.map((s, idx) => (
             <button
               key={s.id}
               type="button"
@@ -240,7 +285,7 @@ export default function Classroom() {
 
       {/* Step Tabs */}
       <div className="flex gap-1.5 overflow-x-auto pb-1">
-        {lesson.steps.map((s, idx) => (
+        {view.steps.map((s, idx) => (
           <button
             key={s.id}
             type="button"
@@ -267,16 +312,17 @@ export default function Classroom() {
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold"
               >
                 <Pause className="w-4 h-4" aria-hidden="true" />
-                Pause
+                {text.pause}
               </button>
             ) : (
               <button
                 type="button"
                 onClick={handlePlayOrResume}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-sm"
+                disabled={translation === 'translating'}
+                className="disabled:opacity-50 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-sm"
               >
                 <Play className="w-4 h-4 fill-current" aria-hidden="true" />
-                {speechState === 'paused' ? 'Resume' : 'Explain Step'}
+                {speechState === 'paused' ? text.resume : text.explain}
               </button>
             )}
 
@@ -324,7 +370,7 @@ export default function Classroom() {
         {/* Speed, Voice, Pointer Style & Silent Guide fallback */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-100 text-xs">
           <label className="flex flex-col gap-1 font-semibold text-slate-500">
-            <span>Speed</span>
+            <span>{text.speed}</span>
             <select
               value={settings.voiceSpeed}
               onChange={(e) => updateSettings({ voiceSpeed: Number(e.target.value) })}
@@ -338,21 +384,21 @@ export default function Classroom() {
           </label>
 
           <label className="flex flex-col gap-1 font-semibold text-slate-500">
-            <span>Pointer</span>
+            <span>{text.pointer}</span>
             <select
               value={settings.pointerStyle}
               onChange={(e) => updateSettings({ pointerStyle: e.target.value })}
               className="px-2 py-1.5 rounded-xl bg-slate-100 text-slate-900"
             >
-              <option value="arrow">Arrow</option>
-              <option value="glow">Glowing</option>
-              <option value="laser">Laser</option>
-              <option value="hand">Hand</option>
+              <option value="arrow">{text.arrow}</option>
+              <option value="glow">{text.glow}</option>
+              <option value="laser">{text.laser}</option>
+              <option value="hand">{text.hand}</option>
             </select>
           </label>
 
           <label className="flex flex-col gap-1 font-semibold text-slate-500 col-span-2">
-            <span>Voice / Mode</span>
+            <span>{text.voice}</span>
             <select
               value={silentPointerMode ? '__silent__' : settings.teacherVoiceURI}
               onChange={(e) => {
@@ -365,9 +411,9 @@ export default function Classroom() {
               }}
               className="px-2 py-1.5 rounded-xl bg-slate-100 text-slate-900 truncate"
             >
-              <option value="">Default System Voice</option>
-              <option value="__silent__">Visual Pointer Only (Muted)</option>
-              {voices.slice(0, 25).map((v) => (
+              <option value="">{text.defaultVoice}</option>
+              <option value="__silent__">{text.muted}</option>
+              {languageVoices.slice(0, 25).map((v) => (
                 <option key={v.voiceURI} value={v.voiceURI}>
                   {v.name} ({v.lang})
                 </option>
@@ -375,6 +421,7 @@ export default function Classroom() {
             </select>
           </label>
         </div>
+        {!hasVoice && !silentPointerMode && <p className="text-[11px] leading-snug text-amber-700">{text.noVoice}</p>}
       </section>
 
       {/* Main Interactive Teaching Board with Animated Ref Pointer */}
@@ -397,7 +444,7 @@ export default function Classroom() {
           {speechState === 'playing' && (
             <span className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 bg-indigo-500/12 px-2.5 py-1 rounded-full">
               <Volume2 className="w-3.5 h-3.5 animate-pulse" aria-hidden="true" />
-              Explaining
+              {text.explaining}
             </span>
           )}
         </div>
@@ -411,6 +458,8 @@ export default function Classroom() {
               }}
               sentence={sentenceObj}
               isActive={idx === sentenceIndex}
+              badges={text.badges}
+              saveLabel={text.saveNote}
               onSelect={() => {
                 setSentenceIndex(idx);
                 if (speechState === 'playing') {
@@ -422,7 +471,7 @@ export default function Classroom() {
                   kind: 'point',
                   lessonId: lesson.id,
                   subject: lesson.subject,
-                  title: `${lesson.title} — ${currentStep.heading}`,
+                  title: `${view.title} — ${currentStep.heading}`,
                   content: txt
                 })
               }
@@ -433,7 +482,7 @@ export default function Classroom() {
 
       {/* Progressive Educational Diagram */}
       {currentStep.diagram && (
-        <DiagramRenderer diagram={currentStep.diagram} activeSentenceIndex={sentenceIndex} />
+        <DiagramRenderer diagram={currentStep.diagram} activeSentenceIndex={sentenceIndex} showAllLabel={text.showAll} />
       )}
 
       {/* Formulas, Examples & Exam Tips */}
@@ -442,7 +491,7 @@ export default function Classroom() {
           {lesson.formulas?.length > 0 && (
             <div className="p-3 rounded-2xl bg-blue-500/10 border border-blue-500/20">
               <h3 className="text-xs font-bold uppercase text-blue-700 mb-1">
-                Formula Box
+                {text.formulaBox}
               </h3>
               {lesson.formulas.map((f) => (
                 <p key={f} className="font-mono text-xs sm:text-sm font-bold text-slate-900">
@@ -456,19 +505,19 @@ export default function Classroom() {
             <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20">
               <h3 className="text-xs font-bold uppercase text-amber-800 flex items-center gap-1 mb-1">
                 <Lightbulb className="w-3.5 h-3.5" aria-hidden="true" />
-                Worked Example
+                {text.example}
               </h3>
-              <p className="text-xs text-slate-700">{lesson.example}</p>
+              <p className="text-xs text-slate-700">{view.example}</p>
             </div>
           )}
 
           {lesson.examTips?.length > 0 && (
             <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/20 space-y-1">
               <h3 className="text-xs font-bold uppercase text-rose-700">
-                Exam-Focused Notes
+                {text.examNotes}
               </h3>
               <ul className="list-disc pl-4 text-xs text-slate-700 space-y-1">
-                {lesson.examTips.map((tip) => (
+                {view.examTips.map((tip) => (
                   <li key={tip}>{tip}</li>
                 ))}
               </ul>
@@ -492,10 +541,10 @@ export default function Classroom() {
           <div>
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-500" aria-hidden="true" />
-              Ready to test your knowledge?
+              {text.ready}
             </h3>
             <p className="text-xs text-slate-600">
-              Instant mark calculation, detailed explanations, and progress tracking.
+              {text.readySub}
             </p>
           </div>
           <button
@@ -506,13 +555,13 @@ export default function Classroom() {
             }}
             className="shrink-0 px-4 py-2.5 rounded-2xl bg-indigo-600 text-white text-xs font-bold shadow-md hover:bg-indigo-700"
           >
-            Take Test
+            {text.takeTest}
           </button>
         </div>
 
         {lesson.relatedTopics?.length > 0 && (
           <div className="pt-2 border-t border-indigo-500/15 flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-semibold text-slate-500">Related:</span>
+            <span className="text-xs font-semibold text-slate-500">{text.related}</span>
             {lesson.relatedTopics.map((relId) => {
               const rel = getLessonById(relId);
               if (!rel) return null;

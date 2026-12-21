@@ -5,7 +5,7 @@
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const DEFAULT_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
 
-const LANGUAGES = { en: 'English', ta: 'Tamil', hi: 'Hindi' };
+const LANGUAGES = { en: 'English', ta: 'Tamil', hi: 'Hindi', ml: 'Malayalam', te: 'Telugu' };
 
 // Languages the guided teacher board can be written in.
 const TEACHER_LANGUAGES = {
@@ -108,6 +108,26 @@ function buildRequest(body) {
         'If you are unsure of a fact, say so instead of guessing. Keep content appropriate for school students.',
       temperature: 0.4,
       maxTokens: mode.maxTokens
+    };
+  }
+
+  if (body.kind === 'localize') {
+    const rule = TEACHER_LANGUAGES[body.teacherLanguage];
+    if (!rule || body.teacherLanguage === 'english') return null;
+    const length = String(body.message || '').length;
+    return {
+      system:
+        'You translate school lesson text. The user message is a JSON object whose values are English strings. ' +
+        'Reply with ONE JSON object only (no Markdown) with exactly the same keys, each value translated. ' +
+        `Write in ${rule} ` +
+        'Keep numbers, formulas and chemical symbols unchanged. Where a value contains [[ ]], translate the words inside it as well (never leave them in English) ' +
+        'and keep one pair of [[ ]] around that translation.',
+      temperature: 0.2,
+      // Sized to the input so small requests stay within per-minute token limits
+      maxTokens: Math.min(6000, 800 + length * 2),
+      maxChars: MAX_LESSON_CHARS,
+      json: true,
+      timeoutMs: 50_000
     };
   }
 

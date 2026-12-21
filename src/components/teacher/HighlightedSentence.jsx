@@ -20,7 +20,7 @@ const KIND_BADGE = {
 };
 
 export const HighlightedSentence = forwardRef(function HighlightedSentence(
-  { sentence, isActive, onSelect, onSavePoint },
+  { sentence, isActive, onSelect, onSavePoint, badges = KIND_BADGE, saveLabel = 'Save note' },
   ref
 ) {
   const { text, highlight } = sentence;
@@ -62,7 +62,7 @@ export const HighlightedSentence = forwardRef(function HighlightedSentence(
         <div className="mt-1.5 flex items-center justify-between gap-2">
           {highlight?.kind ? (
             <span className="inline-flex items-center text-[11px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-700">
-              {KIND_BADGE[highlight.kind] || 'Highlight'}
+              {badges[highlight.kind] || 'Highlight'}
             </span>
           ) : (
             <span />
@@ -79,7 +79,7 @@ export const HighlightedSentence = forwardRef(function HighlightedSentence(
               className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline py-0.5 px-1.5 rounded-lg"
             >
               <BookmarkPlus className="w-3.5 h-3.5" aria-hidden="true" />
-              Save note
+              {saveLabel}
             </button>
           )}
         </div>

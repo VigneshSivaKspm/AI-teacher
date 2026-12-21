@@ -217,7 +217,7 @@ function ScientificSVG({ variant }) {
   );
 }
 
-export function DiagramRenderer({ diagram, activeSentenceIndex = 0 }) {
+export function DiagramRenderer({ diagram, activeSentenceIndex = 0, showAllLabel = 'Show All' }) {
   const [revealAll, setRevealAll] = useState(false);
 
   if (!diagram) return null;
@@ -246,7 +246,7 @@ export function DiagramRenderer({ diagram, activeSentenceIndex = 0 }) {
             className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 shrink-0 px-2 py-1 rounded-lg hover:bg-indigo-500/10"
           >
             <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-            Show All
+            {showAllLabel}
           </button>
         )}
       </div>

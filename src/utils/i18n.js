@@ -109,5 +109,7 @@ export function getTimeGreeting(lang = 'en') {
 export function getSpeechLangCode(lang = 'en') {
   if (lang === 'ta') return 'ta-IN';
   if (lang === 'hi') return 'hi-IN';
+  if (lang === 'ml') return 'ml-IN';
+  if (lang === 'te') return 'te-IN';
   return 'en-IN';
 }
