@@ -8,8 +8,10 @@ export const COMPANION_PROFILES                                        = {
     gender: 'girl',
     roleLabel: 'Girl AI Companion',
     tagline: 'Warm, empathetic study bestie · Calm guidance & positive encouragement',
-    traits: '3D animated avatar · Soft female voice · Tanglish & English support',
+    traits: '3D VRM avatar · Soft female voice · Tanglish & English support',
     photoUrl: ananyaPixarImg,
+    vrmUrl: '/models/AvatarSample_A.vrm',
+    vrmCredit: 'Default 3D model: VRoid Studio AvatarSample_A (pixiv Inc.)',
     palette3D: {
       skinHex: 0xd49572,
       lipHex: 0xa8524d,
@@ -51,8 +53,10 @@ export const COMPANION_PROFILES                                        = {
     gender: 'boy',
     roleLabel: 'Boy AI Companion',
     tagline: 'Upbeat, analytical study buddy · Clear explanations & exam motivation',
-    traits: '3D animated avatar · Natural male voice · Stress relief & concept coaching',
+    traits: '3D VRM avatar · Natural male voice · Stress relief & concept coaching',
     photoUrl: arjunPixarImg,
+    vrmUrl: '/models/AvatarSample_C.vrm',
+    vrmCredit: 'Default 3D model: VRoid Studio AvatarSample_C (pixiv Inc.)',
     palette3D: {
       skinHex: 0xc5825d,
       lipHex: 0x97534a,

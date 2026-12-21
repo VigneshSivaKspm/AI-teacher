@@ -11,6 +11,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Trash2,
+  Upload,
   Volume2,
   VolumeX,
   X
@@ -22,7 +23,7 @@ import { ErrorBoundary } from '../components/common/ErrorBoundary';
 import { aiService } from '../services/aiService';
 import { voiceService } from '../services/voiceService';
 import { cameraService } from '../services/cameraService';
-import { dbDelete, dbGetAll, dbPut, STORES } from '../services/storageService';
+import { dbDelete, dbGetAll, dbPut, deleteCustomVrm, getCustomVrm, saveCustomVrm, STORES } from '../services/storageService';
 import { CAMERA_CHECKIN_PROMPTS, COMPANION_TOPICS, MOOD_OPTIONS } from '../data/companionResponses';
 import { getSpeechLangCode } from '../utils/i18n';
 import { BRAND } from '../utils/brand';
@@ -33,6 +34,7 @@ import { buildVisemeTimeline, inferExpressionFromText, MOOD_TO_AVATAR } from '..
 import { toCompanionId } from '../lumina/luminaStore';
 import { HeaderActions, headerButtonClass } from '../components/layout/HeaderSlot';
 
+const VrmAvatarStage = lazy(() => import('../lumina/VrmAvatarStage').then((m) => ({ default: m.VrmAvatarStage })));
 const Avatar3DStage = lazy(() => import('../lumina/Avatar3DStage').then((m) => ({ default: m.Avatar3DStage })));
 
 // Live facial emotion labels shown on the companion stage
@@ -54,6 +56,13 @@ const BACKGROUNDS = {
   midnight: 'from-sky-500/15 via-indigo-500/10 to-slate-500/10',
   sunset: 'from-amber-500/20 via-rose-500/15 to-purple-600/20',
   forest: 'from-emerald-500/20 via-teal-500/15 to-cyan-600/20'
+};
+
+const VRM_BACKDROPS = {
+  aurora: 'from-indigo-900 via-blue-900 to-purple-950',
+  midnight: 'from-slate-900 via-indigo-950 to-sky-900',
+  sunset: 'from-amber-900 via-rose-900 to-purple-950',
+  forest: 'from-emerald-950 via-teal-900 to-cyan-950'
 };
 
 export default function Companion() {
@@ -88,8 +97,12 @@ export default function Companion() {
   const chatRef = useRef(null);
   const checkInShownRef = useRef(false);
 
-  // Animated avatar state (falls back to the simple 2D avatar when WebGL is unavailable)
+  // Animated avatar state (3D VRM primary -> Portrait 3D -> 2D fallback)
+  const avatarMode = compCfg.avatarMode === '3d' ? 'vrm' : compCfg.avatarMode || 'vrm';
+  const [vrmFailed, setVrmFailed] = useState(false);
   const [webglFailed, setWebglFailed] = useState(false);
+  const [customVrm, setCustomVrm] = useState({ buffer: null, name: '', size: 0, key: 'default' });
+  const vrmInputRef = useRef(null);
   const [replyExpr, setReplyExpr] = useState(null);
   const [viseme, setViseme] = useState('closed');
   const [voiceLevel, setVoiceLevel] = useState(0);
@@ -113,6 +126,11 @@ export default function Companion() {
   const formRef = useRef(null);
 
   useEffect(() => {
+    setLiveCaption((prev) =>
+      prev.includes('your AI Companion.')
+        ? `Hi ${profile.name || 'there'}! I am ${companionName}, your AI Companion. How is your day going?`
+        : prev
+    );
     const unsub = voiceService.onVoicesChanged(setVoices);
     if (compCfg.saveHistory !== false) {
       dbGetAll(STORES.companionHistory).then((rows) => {
@@ -133,6 +151,53 @@ export default function Companion() {
       cameraService.disposeLandmarker();
     };
   }, [companionId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Load any locally saved custom .vrm for the active companion (IndexedDB, offline-first)
+  useEffect(() => {
+    let active = true;
+    setVrmFailed(false);
+    getCustomVrm(companionId).then((rec) => {
+      if (!active) return;
+      if (rec?.buffer instanceof ArrayBuffer) {
+        setCustomVrm({ buffer: rec.buffer, name: rec.name || 'Custom.vrm', size: rec.size || rec.buffer.byteLength, key: rec.updatedAt || String(Date.now()) });
+      } else {
+        setCustomVrm({ buffer: null, name: '', size: 0, key: 'default' });
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [companionId]);
+
+  const handleVrmUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith('.vrm')) {
+      showToast('Please choose a .vrm 3D avatar file.');
+      return;
+    }
+    const res = await saveCustomVrm(companionId, file);
+    if (!res.ok) {
+      showToast(res.error || 'Could not save VRM file.');
+      return;
+    }
+    const rec = await getCustomVrm(companionId);
+    if (rec?.buffer instanceof ArrayBuffer) {
+      setVrmFailed(false);
+      setWebglFailed(false);
+      setCustomVrm({ buffer: rec.buffer, name: rec.name, size: rec.size, key: rec.updatedAt || String(Date.now()) });
+      updateSettings({ companionSettings: { avatarMode: 'vrm' } });
+      showToast(`Loaded custom VRM: ${rec.name}`);
+    }
+  };
+
+  const handleVrmReset = async () => {
+    await deleteCustomVrm(companionId);
+    setVrmFailed(false);
+    setCustomVrm({ buffer: null, name: '', size: 0, key: `default-${Date.now()}` });
+    showToast(`Restored default 3D VRM for ${companionName}`);
+  };
 
   // Wave hello whenever a companion appears
   useEffect(() => {
@@ -434,37 +499,70 @@ export default function Companion() {
       {/* Avatar stage: takes whatever height is left */}
       <section className="flex-1 min-h-0 rounded-2xl overflow-hidden border border-slate-200/70 bg-slate-900 flex flex-col">
         <div className="relative flex-1 min-h-24">
-          {webglFailed ? (
-            fallback2D
-          ) : (
-            <ErrorBoundary fallback={fallback2D}>
-              <Suspense fallback={<div className="absolute inset-0 animate-pulse bg-slate-800" />}>
-                <div className="absolute inset-0">
-                  <Avatar3DStage
-                    companionId={companionId}
-                    gesture={
-                      avatarState === 'speaking'
-                        ? replyExpr?.gest || 'speaking'
-                        : avatarState === 'listening'
-                          ? 'listening'
-                          : avatarState === 'thinking'
-                            ? 'thinking'
-                            : 'idle'
-                    }
-                    mood={activeMood}
-                    isSpeaking={avatarState === 'speaking'}
-                    isListening={avatarState === 'listening'}
-                    voiceLevel={voiceLevel}
-                    viseme={viseme}
-                    cameraMetrics={cameraMetrics}
-                    waveTrigger={waveTrigger}
-                    nodTrigger={nodTrigger}
-                    onError={() => setWebglFailed(true)}
-                  />
-                </div>
-              </Suspense>
-            </ErrorBoundary>
-          )}
+          {(() => {
+            const stageGesture =
+              avatarState === 'speaking'
+                ? replyExpr?.gest || 'speaking'
+                : avatarState === 'listening'
+                  ? 'listening'
+                  : avatarState === 'thinking'
+                    ? 'thinking'
+                    : 'idle';
+
+            if (avatarMode === '2d' || webglFailed) {
+              return fallback2D;
+            }
+            if (avatarMode === 'vrm' && !vrmFailed) {
+              return (
+                <ErrorBoundary fallback={fallback2D}>
+                  <Suspense fallback={<div className="absolute inset-0 animate-pulse bg-slate-800" />}>
+                    <div className="absolute inset-0">
+                      <VrmAvatarStage
+                        vrmUrl={persona.vrmUrl}
+                        customBuffer={customVrm.buffer}
+                        customKey={`${companionId}-${customVrm.key}`}
+                        gesture={stageGesture}
+                        mood={activeMood}
+                        isSpeaking={avatarState === 'speaking'}
+                        isListening={avatarState === 'listening'}
+                        voiceLevel={voiceLevel}
+                        viseme={viseme}
+                        cameraMetrics={cameraMetrics}
+                        waveTrigger={waveTrigger}
+                        nodTrigger={nodTrigger}
+                        backdropClass={VRM_BACKDROPS[compCfg.background || 'aurora'] || VRM_BACKDROPS.aurora}
+                        onError={(err) => {
+                          setVrmFailed(true);
+                          if (customVrm.buffer) showToast(err?.message || 'Custom VRM failed to load — falling back to portrait mode.');
+                        }}
+                      />
+                    </div>
+                  </Suspense>
+                </ErrorBoundary>
+              );
+            }
+            return (
+              <ErrorBoundary fallback={fallback2D}>
+                <Suspense fallback={<div className="absolute inset-0 animate-pulse bg-slate-800" />}>
+                  <div className="absolute inset-0">
+                    <Avatar3DStage
+                      companionId={companionId}
+                      gesture={stageGesture}
+                      mood={activeMood}
+                      isSpeaking={avatarState === 'speaking'}
+                      isListening={avatarState === 'listening'}
+                      voiceLevel={voiceLevel}
+                      viseme={viseme}
+                      cameraMetrics={cameraMetrics}
+                      waveTrigger={waveTrigger}
+                      nodTrigger={nodTrigger}
+                      onError={() => setWebglFailed(true)}
+                    />
+                  </div>
+                </Suspense>
+              </ErrorBoundary>
+            );
+          })()}
 
           <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2 pointer-events-none">
             <span className="px-2.5 py-1 rounded-full bg-black/45 backdrop-blur text-white text-[11px] font-semibold">
@@ -839,6 +937,79 @@ export default function Companion() {
               </select>
             </div>
           </div>
+
+          <div>
+            <span className="block text-xs font-semibold mb-1.5">Avatar Renderer</span>
+            <div className="grid grid-cols-3 gap-1.5">
+              {[
+                { id: 'vrm', label: '3D VRM' },
+                { id: 'portrait', label: 'Portrait 3D' },
+                { id: '2d', label: '2D' }
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={avatarMode === opt.id}
+                  onClick={() => {
+                    setVrmFailed(false);
+                    setWebglFailed(false);
+                    updateSettings({ companionSettings: { avatarMode: opt.id } });
+                  }}
+                  className={`py-2 px-2 rounded-xl text-xs font-semibold border transition-colors ${
+                    avatarMode === opt.id
+                      ? 'bg-indigo-600 text-white border-indigo-600'
+                      : 'bg-slate-50 text-slate-700 border-slate-200'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {avatarMode === 'vrm' && (
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-slate-900">Custom .vrm Model</p>
+                  <p className="text-[11px] text-slate-500 truncate">
+                    {customVrm.name
+                      ? `${customVrm.name} (${(customVrm.size / (1024 * 1024)).toFixed(1)} MB)`
+                      : persona.vrmCredit}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <input
+                    ref={vrmInputRef}
+                    type="file"
+                    accept=".vrm"
+                    onChange={handleVrmUpload}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => vrmInputRef.current?.click()}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-[11px] font-semibold"
+                  >
+                    <Upload className="w-3 h-3" aria-hidden="true" />
+                    Load
+                  </button>
+                  {customVrm.buffer && (
+                    <button
+                      type="button"
+                      onClick={handleVrmReset}
+                      className="px-2 py-1.5 rounded-lg bg-slate-200 text-slate-700 text-[11px] font-semibold"
+                    >
+                      Reset
+                    </button>
+                  )}
+                </div>
+              </div>
+              <p className="text-[10px] text-slate-500 leading-snug">
+                Supports VRM 0.x &amp; 1.0 avatars stored privately on this device. Drag the 3D view to orbit; pinch or scroll to zoom.
+              </p>
+            </div>
+          )}
 
           <label className="flex items-center justify-between text-xs font-medium">
             <span>Save chat history on this device</span>

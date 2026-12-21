@@ -31,8 +31,9 @@ export function inferExpressionFromText(text, fallbackMood = 'neutral') {
 }
 
 /**
- * Builds a syllable-timed viseme sequence mapped to character positions so
- * Web Speech `onboundary` events can lock lip-sync to the spoken word.
+ * Builds a syllable-timed 5-vowel VRM viseme sequence mapped to character positions so
+ * Web Speech `onboundary` events lock lip-sync to the spoken word across both VRM and Portrait rigs.
+ * Emits: 'aa' | 'ih' | 'ou' | 'ee' | 'oh' | 'f' | 'closed'
  */
 export function buildVisemeTimeline(text, rate = 1.0) {
   const raw = String(text || '');
@@ -45,12 +46,12 @@ export function buildVisemeTimeline(text, rate = 1.0) {
     const pair = raw.slice(i, i + 2).toLowerCase();
 
     if (/[.!?]/.test(ch)) {
-      frames.push({ viseme: 'closed', ms: Math.round(250 * speedScale), charIndex: i });
+      frames.push({ viseme: 'closed', ms: Math.round(240 * speedScale), charIndex: i });
       i += 1;
       continue;
     }
     if (/[,;:\n]/.test(ch)) {
-      frames.push({ viseme: 'closed', ms: Math.round(145 * speedScale), charIndex: i });
+      frames.push({ viseme: 'closed', ms: Math.round(140 * speedScale), charIndex: i });
       i += 1;
       continue;
     }
@@ -60,24 +61,31 @@ export function buildVisemeTimeline(text, rate = 1.0) {
       continue;
     }
 
-    if (pair === 'ee' || pair === 'ea' || pair === 'ey' || ch === 'i' || ch === 'y') {
-      frames.push({ viseme: 'ee', ms: Math.round(115 * speedScale), charIndex: i });
+    if (pair === 'oo' || pair === 'ou' || pair === 'ow' || ch === 'u' || ch === 'w' || ch === 'q') {
+      frames.push({ viseme: pair === 'ow' ? 'oh' : 'ou', ms: Math.round(120 * speedScale), charIndex: i });
+      i += pair === 'oo' || pair === 'ou' || pair === 'ow' ? 2 : 1;
+    } else if (pair === 'ee' || pair === 'ea' || pair === 'ey' || ch === 'e') {
+      frames.push({ viseme: 'ee', ms: Math.round(112 * speedScale), charIndex: i });
       i += pair === 'ee' || pair === 'ea' || pair === 'ey' ? 2 : 1;
-    } else if (pair === 'oo' || pair === 'ou' || ch === 'o' || ch === 'u') {
-      frames.push({ viseme: 'o', ms: Math.round(125 * speedScale), charIndex: i });
-      i += pair === 'oo' || pair === 'ou' ? 2 : 1;
-    } else if (ch === 'a' || ch === 'e') {
-      frames.push({ viseme: 'a', ms: Math.round(120 * speedScale), charIndex: i });
+    } else if (pair === 'ah' || pair === 'ar' || pair === 'ai' || ch === 'a') {
+      frames.push({ viseme: 'aa', ms: Math.round(122 * speedScale), charIndex: i });
+      i += pair === 'ah' || pair === 'ar' || pair === 'ai' ? 2 : 1;
+    } else if (pair === 'oh' || pair === 'oa' || pair === 'aw' || ch === 'o') {
+      frames.push({ viseme: 'oh', ms: Math.round(124 * speedScale), charIndex: i });
+      i += pair === 'oh' || pair === 'oa' || pair === 'aw' ? 2 : 1;
+    } else if (ch === 'i' || ch === 'y') {
+      frames.push({ viseme: 'ih', ms: Math.round(105 * speedScale), charIndex: i });
       i += 1;
     } else if (ch === 'f' || ch === 'v') {
-      frames.push({ viseme: 'f', ms: Math.round(85 * speedScale), charIndex: i });
+      frames.push({ viseme: 'f', ms: Math.round(80 * speedScale), charIndex: i });
       i += 1;
     } else if (ch === 'm' || ch === 'b' || ch === 'p') {
       frames.push({ viseme: 'closed', ms: Math.round(75 * speedScale), charIndex: i });
       i += 1;
     } else {
+      // Soft co-articulation transition for consonants between vowels
       if (frames.length === 0 || frames[frames.length - 1].viseme === 'closed') {
-        frames.push({ viseme: 'ee', ms: Math.round(55 * speedScale), charIndex: i });
+        frames.push({ viseme: 'ih', ms: Math.round(52 * speedScale), charIndex: i });
       }
       i += 1;
     }
@@ -86,9 +94,11 @@ export function buildVisemeTimeline(text, rate = 1.0) {
   return frames.length > 0
     ? frames
     : [
-        { viseme: 'a', ms: 120, charIndex: 0 },
-        { viseme: 'o', ms: 120, charIndex: 0 },
+        { viseme: 'aa', ms: 120, charIndex: 0 },
+        { viseme: 'oh', ms: 120, charIndex: 0 },
         { viseme: 'ee', ms: 110, charIndex: 0 },
+        { viseme: 'ih', ms: 100, charIndex: 0 },
+        { viseme: 'ou', ms: 110, charIndex: 0 },
         { viseme: 'closed', ms: 90, charIndex: 0 }
       ];
 }

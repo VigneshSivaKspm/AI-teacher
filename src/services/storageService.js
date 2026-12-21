@@ -9,7 +9,7 @@ const LS_KEYS = {
 };
 
 const DB_NAME = 'learnmate_ai_db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 export const STORES = {
   teacherConversations: 'teacherConversations',
@@ -19,7 +19,8 @@ export const STORES = {
   testDrafts: 'testDrafts',
   companionHistory: 'companionHistory',
   moodHistory: 'moodHistory',
-  activityLog: 'activityLog'
+  activityLog: 'activityLog',
+  customVrms: 'customVrms'
 };
 
 export const DEFAULT_PROFILE = {
@@ -51,7 +52,7 @@ export const DEFAULT_SETTINGS = {
     background: 'aurora', // 'aurora' | 'midnight' | 'sunset' | 'forest'
     style: 'supportive', // 'supportive' | 'motivational' | 'calm' | 'buddy'
     saveHistory: true,
-    avatarMode: '3d' // kept for older saves; the animated avatar falls back to 2D by itself
+    avatarMode: 'vrm' // 'vrm' | 'portrait' | '2d' (auto-falls back if WebGL or VRM fails)
   }
 };
 
@@ -94,6 +95,7 @@ function migrateCompanionSettings(stored = {}) {
     if (next.arjunName === undefined && next.alexName && next.alexName !== 'Alex') next.arjunName = next.alexName;
     delete next.alexName;
   }
+  if (next.avatarMode === '3d') next.avatarMode = 'vrm';
   return next;
 }
 
@@ -213,6 +215,9 @@ function openDatabase() {
         }
         if (!db.objectStoreNames.contains(STORES.activityLog)) {
           db.createObjectStore(STORES.activityLog, { keyPath: 'date' });
+        }
+        if (!db.objectStoreNames.contains(STORES.customVrms)) {
+          db.createObjectStore(STORES.customVrms, { keyPath: 'id' });
         }
       };
       req.onsuccess = () => resolve(req.result);
@@ -411,9 +416,42 @@ export async function resetApplicationStorage() {
   applyFontSizeToDOM('medium');
 }
 
+export async function saveCustomVrm(companionId, file) {
+  if (!companionId || !file) return { ok: false, error: 'Missing VRM file' };
+  const maxBytes = 60 * 1024 * 1024;
+  if (file.size > maxBytes) {
+    return { ok: false, error: 'VRM file must be 60 MB or smaller for smooth mobile loading.' };
+  }
+  try {
+    const buffer = await file.arrayBuffer();
+    const record = {
+      id: companionId,
+      name: file.name || `${companionId}.vrm`,
+      size: buffer.byteLength,
+      buffer,
+      updatedAt: new Date().toISOString()
+    };
+    const ok = await dbPut(STORES.customVrms, record);
+    return ok ? { ok: true, name: record.name, size: record.size } : { ok: false, error: 'Could not save VRM to device storage.' };
+  } catch {
+    return { ok: false, error: 'Failed to read VRM file.' };
+  }
+}
+
+export async function getCustomVrm(companionId) {
+  if (!companionId) return null;
+  return dbGet(STORES.customVrms, companionId);
+}
+
+export async function deleteCustomVrm(companionId) {
+  if (!companionId) return false;
+  return dbDelete(STORES.customVrms, companionId);
+}
+
 export async function exportAllData() {
   const stores = {};
   for (const storeName of Object.values(STORES)) {
+    if (storeName === STORES.customVrms) continue; // binary blobs stay local only
     stores[storeName] = await dbGetAll(storeName);
   }
   return {
@@ -443,6 +481,7 @@ export async function importBackupData(payload) {
   }
 
   for (const storeName of Object.values(STORES)) {
+    if (storeName === STORES.customVrms) continue;
     const rows = payload.stores[storeName];
     if (Array.isArray(rows)) {
       await dbClear(storeName);

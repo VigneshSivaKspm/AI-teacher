@@ -12,6 +12,7 @@
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.4.0",
     "@mlc-ai/web-llm": "^0.2.89",
+    "@pixiv/three-vrm": "^3.6.1",
     "framer-motion": "^15.0.2",
     "lucide-react": "^1.91.0",
     "react": "^19.3.1",

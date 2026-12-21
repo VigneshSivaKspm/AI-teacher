@@ -406,17 +406,17 @@ export const Avatar3DStage = ({
       let tMouthWide = 1;
       if (s.isSpeaking) {
         const flutter = 0.78 + 0.22 * Math.sin(t * 18);
-        if (s.viseme === 'o') {
-          tJawOpen = 0.90 * flutter;
-          tMouthWide = 0.82;
+        if (s.viseme === 'o' || s.viseme === 'oh' || s.viseme === 'ou') {
+          tJawOpen = (s.viseme === 'ou' ? 0.72 : 0.90) * flutter;
+          tMouthWide = s.viseme === 'ou' ? 0.76 : 0.82;
           tMouthClose = 0.0;
-        } else if (s.viseme === 'a') {
+        } else if (s.viseme === 'a' || s.viseme === 'aa') {
           tJawOpen = 0.72 * flutter;
           tMouthWide = 1.03;
           tMouthClose = 0.0;
-        } else if (s.viseme === 'ee') {
-          tJawOpen = 0.38 * flutter;
-          tMouthWide = 1.13;
+        } else if (s.viseme === 'ee' || s.viseme === 'ih') {
+          tJawOpen = (s.viseme === 'ih' ? 0.30 : 0.38) * flutter;
+          tMouthWide = s.viseme === 'ih' ? 1.09 : 1.13;
           tMouthClose = 0.0;
         } else if (s.viseme === 'f') {
           tJawOpen = 0.16;
